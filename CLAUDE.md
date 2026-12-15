@@ -1,7 +1,7 @@
 # CLAUDE.md — Ecstatic Dance Viseu
 
 Working agreement for Claude Code in this repo. Full rules live in the SSOT:
-`~/Documents/My OS/20 Brands/Ecstatic Dance Viseu/Project Rules.md` (and `00 Overview`, `State of the Art`).
+`~/work/innerflect/kb/07 Accounts/Ecstatic Dance Viseu/` (`00 Overview`, `Site Rethink 2026-12`). Collaboration, not a client.
 
 ## What this is
 Multi-page static site (Vite 6) + PHP 8.3 ticketing backend for **ecstaticdanceviseu.pt** — an ecstatic dance event series in Viseu, Portugal. Deployed via Coolify (Nixpacks) on Hetzner.
