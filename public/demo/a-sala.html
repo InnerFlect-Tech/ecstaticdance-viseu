@@ -1,43 +1,54 @@
 <!DOCTYPE html>
 <html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A Sala — demo Ecstatic Dance Viseu</title>
-<meta name="claude:search" content="Demo imersiva em 3D para o Ecstatic Dance Viseu. Ao fazer scroll percorre-se uma sessão em três momentos: warm-up, ecstatic dance set e integration, sobre uma onda de partículas com sessenta pontos de luz que dançam. Cena escura em rosa e dourado, com som opcional.">
+<meta name="claude:search" content="Demo imersiva em 3D para o Ecstatic Dance Viseu. Ao fazer scroll percorre-se uma sessão em três momentos, warm-up, ecstatic dance set e integration, sobre uma onda de partículas com sessenta pontos de luz, com vinte e dois pontos práticos ao longo do caminho. Verde-floresta, terracota, creme e dourado, com som opcional.">
 <meta name="robots" content="noindex">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;background:#0d0911;color:#f3ece4;font:17px/1.5 Outfit,system-ui,sans-serif}
+html,body{margin:0;background:#13231c;color:#F5EFE6;font:300 16px/1.5 "DM Sans",system-ui,sans-serif}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
-#track{height:800vh}
+#track{height:1100vh}
 .ui{position:fixed;pointer-events:none}
-#top{top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;font-size:14px;letter-spacing:.02em}
-#snd{pointer-events:auto;background:none;border:1px solid #f3ece455;color:inherit;font:inherit;padding:10px 16px;border-radius:99px;cursor:pointer;min-height:44px}
-#snd:hover,#snd:focus-visible{border-color:#e2b45a;outline:none}
+.sf{font-family:"Cormorant Garamond",serif;text-transform:uppercase;letter-spacing:.12em}
+#top{top:0;left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 20px;font-size:14px}
+#top span:first-child b{font-weight:500;color:#EDD08A}
+#clock{font-size:20px;color:#EDD08A;letter-spacing:.08em}
+#snd{justify-self:end;pointer-events:auto;background:none;border:1px solid #EDD08A88;color:inherit;font:inherit;padding:10px 16px;border-radius:99px;cursor:pointer;min-height:44px}
+#snd:hover,#snd:focus-visible{border-color:#EDD08A;background:#EDD08A22;outline:none}
 .say{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;padding:0 24px;opacity:0;will-change:opacity}
-.say h1,.say h2{font-weight:200;font-size:clamp(34px,7vw,76px);line-height:1.05;margin:0 0 .3em}
-.say p{margin:0 auto;max-width:34ch;color:#d9cfd6;font-size:clamp(16px,2.2vw,20px)}
-.say small{display:block;margin-bottom:14px;color:#e2b45a;font-size:15px}
-.say.low{top:auto;bottom:150px;transform:none}
-#cta{pointer-events:auto;display:inline-block;margin-top:22px;padding:14px 26px;border-radius:99px;background:#e2b45a;color:#1a1018;text-decoration:none;font-weight:600}
-#map{left:50%;bottom:0;padding:40px 0 18px;background:radial-gradient(closest-side,#0d0911cc,transparent);transform:translateX(-50%);width:min(560px,92vw)}
-#map svg{width:100%;height:54px;display:block;overflow:visible}
-#map div{display:grid;grid-template-columns:18fr 64fr 18fr;font-size:13px;color:#b9aeb8;text-align:center;gap:4px}
-#map div b{font-weight:400;transition:color .4s}#map div b.on{color:#e2b45a}
-@media(max-width:520px){#map div{font-size:13px;grid-template-columns:24fr 52fr 24fr}}
+.say h1,.say h2{font:400 clamp(30px,6vw,68px)/1.1 "Cormorant Garamond",serif;text-transform:uppercase;letter-spacing:.1em;margin:0 0 .35em}
+.say i{color:#EDD08A;font-style:italic;text-transform:none;letter-spacing:.02em}
+.say p{margin:0 auto;max-width:36ch;font-size:clamp(16px,2vw,19px)}
+.say small{display:block;margin-bottom:14px;color:#EDD08A;font-size:14px;letter-spacing:.2em;text-transform:uppercase}
+.say small::after{content:"";display:block;width:60px;height:1px;background:#EDD08A;margin:12px auto 0}
+.say.low{top:auto;bottom:140px;transform:none}
+#cta{pointer-events:auto;display:inline-block;margin-top:22px;padding:13px 28px;border:1px solid #EDD08A;color:#F5EFE6;text-decoration:none;letter-spacing:.18em;text-transform:uppercase;font-size:14px}
+#cta:hover,#cta:focus-visible{background:#EDD08A;color:#13231c;outline:none}
+#pt{left:22px;top:50%;transform:translateY(-50%);width:min(300px,30vw);border-left:1px solid #EDD08A;padding:4px 0 4px 16px;opacity:0;transition:opacity .35s}
+#pt u{display:block;text-decoration:none;color:#EDD08A;font-size:13px;letter-spacing:.2em}
+#pt h3{font:500 24px/1.15 "Cormorant Garamond",serif;margin:4px 0 6px}
+#pt p{margin:0;font-size:15px;line-height:1.45}
+#map{left:50%;bottom:0;transform:translateX(-50%);width:min(600px,92vw);padding:30px 0 16px}
+#map svg{width:100%;height:52px;display:block;overflow:visible}
+#map div{display:grid;grid-template-columns:18fr 64fr 18fr;font-size:13px;text-align:center;gap:4px;letter-spacing:.06em;opacity:.75}
+#map div b{font-weight:400;transition:color .4s}#map div b.on{color:#EDD08A;font-weight:500}
+@media(max-width:760px){#pt{left:16px;right:16px;top:74px;transform:none;width:auto;max-width:340px}#pt h3{font-size:21px}.say.low{bottom:120px}#top span:first-child{font-size:13px}#map div{grid-template-columns:24fr 52fr 24fr}}
 </style></head><body>
 <canvas id="gl"></canvas>
-<div class="ui" id="top"><span>Ecstatic Dance Viseu</span><button id="snd" aria-pressed="false">Ligar som</button></div>
+<div class="ui" id="top"><span class="sf">Ecstatic Dance <b>Viseu</b></span><span id="clock" class="sf">15h30</span><button id="snd" aria-pressed="false">Ligar som</button></div>
 
-<div class="ui say" data-a="-1" data-b=".05"><h1>Uma sessão,<br>numa onda.</h1><p>Desce devagar.</p></div>
-<div class="ui say" data-a=".07" data-b=".17"><small>1 · Warm-up</small><h2>Chegas.</h2><p>Descalças-te. Respiras. O corpo acorda ao seu ritmo.</p></div>
-<div class="ui say low" data-a=".21" data-b=".36"><small>2 · Ecstatic dance set</small><h2>A onda começa.</h2><p>O DJ leva a sala. Tu só tens de entrar.</p></div>
-<div class="ui say low" data-a=".4" data-b=".52"><p>Sem conversa. Sem telemóvel. Sem álcool.<br>Só música e movimento.</p></div>
-<div class="ui say low" data-a=".56" data-b=".66"><h2>Solta.</h2></div>
-<div class="ui say low" data-a=".7" data-b=".8"><p>A onda desce. A respiração volta.</p></div>
-<div class="ui say low" data-a=".85" data-b=".93"><small>3 · Integration</small><h2>Pousas.</h2><p>Em roda, em silêncio. O que mexeu, assenta.</p></div>
-<div class="ui say" data-a=".955" data-b="2"><h2>Vem dançar.</h2><p>Sessenta lugares por edição.</p><a id="cta" href="https://ecstaticdanceviseu.pt/links">Ver a próxima edição</a></div>
+<div class="ui say" data-a="-1" data-b=".022"><h1>A dança<br>continua</h1><p>Uma sessão inteira, numa onda. Desce devagar.</p></div>
+<div class="ui say low" data-a=".04" data-b=".16"><small>1 · Warm-up</small><h2>Não há uma <i>forma certa</i><br>para chegares aqui</h2></div>
+<div class="ui say low" data-a=".2" data-b=".3"><small>2 · Ecstatic dance set</small><h2>A onda <i>começa</i></h2><p>O DJ leva a sala. Tu só tens de entrar.</p></div>
+<div class="ui say low" data-a=".55" data-b=".63"><h2>Solta</h2></div>
+<div class="ui say low" data-a=".72" data-b=".79"><p>A onda desce. A respiração volta.</p></div>
+<div class="ui say low" data-a=".84" data-b=".9"><small>3 · Integration</small><h2>Há uma <i>leveza</i> que só aparece<br>depois de nos movermos</h2></div>
+<div class="ui say" data-a=".945" data-b="2"><h2>Vem <i>dançar</i></h2><p>Viseu · lugares limitados</p><a id="cta" href="https://ecstaticdanceviseu.pt/links">Próxima edição</a></div>
 
-<div class="ui" id="map"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path id="mp" fill="none" stroke="#f3ece455" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mq" fill="none" stroke="#e2b45a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+<div class="ui" id="pt"><u id="pn"></u><h3 id="ph"></h3><p id="pp"></p></div>
+
+<div class="ui" id="map"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path id="mk" fill="none" stroke="#F5EFE6" stroke-opacity=".5" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mp" fill="none" stroke="#F5EFE6" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mq" fill="none" stroke="#EDD08A" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
 <div><b>Warm-up</b><b>Ecstatic dance set</b><b>Integration</b></div></div>
 <div id="track"></div>
 
@@ -45,47 +56,77 @@ html,body{margin:0;background:#0d0911;color:#f3ece4;font:17px/1.5 Outfit,system-
 <script>{
 const W0=.18,W1=.82,BASE=.06;
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
-// energia da sessão: plano, uma onda contínua do DJ, plano até zero
 const E=p=>p<W0?BASE:p<W1?BASE+(1-BASE)*Math.pow(Math.sin(Math.PI*Math.pow((p-W0)/(W1-W0),1.4)),1.5):BASE*(1-ss(W1,.97,p));
 
-// mapa
-const pts=Array.from({length:101},(_,i)=>[i,18-E(i/100)*16]);
+// 22 pontos práticos, do FAQ do site, colocados no momento da sessão em que fazem sentido
+const P=[
+[.026,'Vens como és','Não é preciso saber dançar. Não há passos, nem maneira certa.'],
+[.047,'Podes vir só','A maioria vem sozinha. Ninguém é obrigado a interagir.'],
+[.068,'Roupa confortável','Em camadas: a sala aquece durante a dança.'],
+[.089,'Pés descalços','Não precisas de calçado especial, nem de tapete.'],
+[.11,'Traz a tua garrafa','Há chá, água e reposição no local.'],
+[.131,'Portas às 15h30','Chega à abertura, sobretudo se for a primeira vez.'],
+[.155,'Círculo de abertura','Lembramos os acordos. Ninguém é obrigado a falar.'],
+[.19,'16h00, começa a jornada','Três horas de música: da quietude ao pico, e de volta à calma.'],
+[.31,'Silêncio na pista','A conversa fica para antes e depois, e é muito bem-vinda.'],
+[.36,'Telemóvel na mochila','Sem fotos nem vídeos na pista.'],
+[.41,'Sem substâncias','A dança já altera o estado. Todos presentes da mesma forma.'],
+[.46,'Consentimento','Todo o contacto começa com um convite. Um recuo é resposta.'],
+[.51,'Move-te como quiseres','Pequeno, intenso, ou sentado no chão. Tudo conta.'],
+[.635,'Há alguém a cuidar','O facilitador está presente se algo não estiver bem.'],
+[.675,'Podes parar','Há um espaço de descanso fora da pista.'],
+[.715,'Podes sair','Quando precisares, com cuidado para não interromper.'],
+[.795,'Todos os corpos, todas as idades','Mobilidade reduzida é bem-vinda. Crianças com um adulto.'],
+[.905,'Círculo de encerramento','Silêncio partilhado e, se quiseres, uma palavra.'],
+[.925,'Não é religioso','Sem rituais obrigatórios, sem linguagem esotérica. É dança.'],
+[.955,'Paga o que for honesto','Escala em passos de 5€. Se o preço for obstáculo, escreve-nos.'],
+[.972,'Reserva obrigatória','Lugares limitados, confirmados por ordem de pagamento.'],
+[.989,'Se não puderes vir','Mais de 5 dias: reembolso. 2 a 5 dias: crédito. Menos de 48h: transfere o lugar.']];
+
+const yE=p=>18-E(p)*16,pts=Array.from({length:101},(_,i)=>[i,yE(i/100)]);
 const d=a=>a.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1].toFixed(2)).join('');
-mp.setAttribute('d',d(pts));
+mp.setAttribute('d',d(pts));mk.setAttribute('d',P.map(q=>`M${(q[0]*100).toFixed(1)} ${(yE(q[0])-2.2).toFixed(1)}v4.4`).join(''));
 const says=[...document.querySelectorAll('.say')],tabs=[...document.querySelectorAll('#map b')];
+const hm=m=>Math.floor(m/60)+'h'+String(Math.floor(m%60)).padStart(2,'0');
 
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const R=new THREE.WebGLRenderer({canvas:gl,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setClearColor(0x0d0911);
+const R=new THREE.WebGLRenderer({canvas:gl,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.1,100);
-S.fog=new THREE.FogExp2(0x0d0911,.035);
+S.fog=new THREE.FogExp2(0x13231c,.035);
 
-// superfície: grelha de pontos, altura calculada no shader
+// superfície de pontos; altura no shader
 const NX=innerWidth<700?120:200,NZ=innerWidth<700?80:120,g=new THREE.BufferGeometry(),a=new Float32Array(NX*NZ*3);
 for(let i=0,k=0;i<NX;i++)for(let j=0;j<NZ;j++){a[k++]=(i/(NX-1)-.5)*34;a[k++]=0;a[k++]=(j/(NZ-1)-.5)*24}
 g.setAttribute('position',new THREE.BufferAttribute(a,3));
 const HS=`float hgt(vec2 p){return uA*(sin(p.x*uF+uT)*.6+sin(p.y*uF*1.3+uT*.8)*.4+sin((p.x+p.y)*uF*.5-uT*1.3)*.3)+.07*sin(uB-length(p)*.6);}`;
 const U={uT:{value:0},uA:{value:0},uF:{value:.3},uB:{value:0},uC1:{value:new THREE.Color()},uC2:{value:new THREE.Color()},uPx:{value:R.getPixelRatio()}};
-const surf=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+S.add(new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
 vertexShader:`uniform float uT,uA,uF,uB,uPx;varying float vH;${HS}void main(){vec3 p=position;p.y=hgt(p.xz);vH=clamp(p.y/(uA*1.1+.07)*.5+.5,0.,1.);vec4 m=modelViewMatrix*vec4(p,1.);gl_PointSize=uPx*(1.+2.2*vH)*14./-m.z;gl_Position=projectionMatrix*m;}`,
-fragmentShader:`uniform vec3 uC1,uC2;varying float vH;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(mix(uC1,uC2,vH*vH),(.25+.75*vH)*smoothstep(.5,.1,r));}`}));
-S.add(surf);
+fragmentShader:`uniform vec3 uC1,uC2;varying float vH;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(mix(uC1,uC2,vH*vH),(.25+.75*vH)*smoothstep(.5,.1,r));}`})));
 const hgt=(x,z)=>U.uA.value*(Math.sin(x*U.uF.value+U.uT.value)*.6+Math.sin(z*U.uF.value*1.3+U.uT.value*.8)*.4+Math.sin((x+z)*U.uF.value*.5-U.uT.value*1.3)*.3)+.07*Math.sin(U.uB.value-Math.hypot(x,z)*.6);
+
+// o símbolo: círculo dentro do triângulo, com órbita pontilhada, deitado no chão
+const RR=2.6,sym=new THREE.Group(),lm=new THREE.LineBasicMaterial({color:0xEDD08A,transparent:true,depthWrite:false}),pm=new THREE.PointsMaterial({color:0xEDD08A,size:.07,transparent:true,depthWrite:false});
+const loop=(n,r,o=0)=>new THREE.BufferGeometry().setFromPoints(Array.from({length:n},(_,i)=>new THREE.Vector3(Math.sin(i/n*6.2832+o)*r,0,-Math.cos(i/n*6.2832+o)*r)));
+sym.add(new THREE.LineLoop(loop(96,RR),lm),new THREE.LineLoop(loop(3,RR*2),lm),new THREE.Points(loop(90,RR*1.32),pm));
+const moon=new THREE.Group(),mb=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),new THREE.MeshBasicMaterial({color:0xF5EFE6,transparent:true}));mb.position.z=-RR*1.32;moon.add(mb);sym.add(moon);sym.position.y=.12;S.add(sym);
 
 // 60 pessoas
 const N=60,dg=new THREE.BufferGeometry(),dp=new Float32Array(N*3),ds=new Float32Array(N);
-const D=Array.from({length:N},(_,i)=>{const an=i*2.39996,r=.8+Math.sqrt(i/N)*5.2;return{x:Math.cos(an)*r,z:Math.sin(an)*r*.75,ph:Math.random()*6.28,s:.6+Math.random()*.8,rx:Math.cos(i/N*6.283)*2.6,rz:Math.sin(i/N*6.283)*2.6}});
+const D=Array.from({length:N},(_,i)=>{const an=i*2.39996,r=.8+Math.sqrt(i/N)*5.2;return{x:Math.cos(an)*r,z:Math.sin(an)*r*.75,ph:Math.random()*6.28,s:.6+Math.random()*.8,rx:Math.cos(i/N*6.283)*RR,rz:Math.sin(i/N*6.283)*RR}});
 dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dg.setAttribute('sz',new THREE.BufferAttribute(ds,1));
 const DU={uC:{value:new THREE.Color()},uPx:U.uPx,uO:{value:0}};
 S.add(new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:DU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
 vertexShader:`attribute float sz;uniform float uPx;void main(){vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=uPx*sz*150./-m.z;gl_Position=projectionMatrix*m;}`,
 fragmentShader:`uniform vec3 uC;uniform float uO;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float c=smoothstep(.28,.0,r),h=pow(1.-r,2.5);gl_FragColor=vec4(mix(uC,vec3(1.),c),(c+h*.55)*uO);}`})));
 
-const col=(h1,h2,t)=>new THREE.Color(h1).lerp(new THREE.Color(h2),t);
-let p=0,pt=0,T=0,B=0,beat=0,mx=0,my=0,last=performance.now();
+const K=h=>new THREE.Color(h),c3=(A,B,Cc,e,r,out)=>out.copy(A).lerp(B,e).lerp(Cc,r);
+const BG=[K('#13231c'),K('#7d2f12'),K('#101a16')],LO=[K('#3D5C4F'),K('#C4593F'),K('#2A3D35')],HI=[K('#D4A85A'),K('#F5EFE6'),K('#F5EFE6')],DC=[K('#EDD08A'),K('#fff3d6'),K('#F5EFE6')],bg=K(0);
+let p=0,T=0,B=0,beat=0,mx=0,my=0,last=performance.now(),cur=-2;
 const rs=()=>{R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};addEventListener('resize',rs);rs();
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
 
-// som: sintetizado, só depois do clique
+// som sintetizado, só depois do clique
 let ac,drone,lp,pan,on=false,noise;
 const startAudio=()=>{ac=new (window.AudioContext||window.webkitAudioContext)();pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();pan.connect(ac.destination);
 lp=ac.createBiquadFilter();lp.type='lowpass';drone=ac.createGain();drone.gain.value=0;lp.connect(drone);drone.connect(pan);
@@ -97,7 +138,7 @@ snd.onclick=()=>{try{if(!ac)startAudio();on=!on;on?ac.resume():ac.suspend();snd.
 
 const frame=now=>{
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  const max=document.documentElement.scrollHeight-innerHeight;pt=max>0?scrollY/max:0;p+=(pt-p)*Math.min(1,dt*4);
+  const max=document.documentElement.scrollHeight-innerHeight,pt0=max>0?scrollY/max:0;p+=(pt0-p)*Math.min(1,dt*4);
   const e=E(p),arr=ss(0,.1,p),ring=ss(.84,.95,p),k=still?0:1;
   T+=dt*k*(.35+2.4*e);B+=dt*k*.9;
   const b0=beat;beat+=dt*k*(58+68*e)/60;
@@ -105,9 +146,9 @@ const frame=now=>{
   if(on&&ac){const t=ac.currentTime;drone.gain.setTargetAtTime(.025+.05*e,t,.3);lp.frequency.setTargetAtTime(180+2600*e*e,t,.3);if(pan.pan)pan.pan.setTargetAtTime(mx*1.2,t,.2)}
 
   U.uT.value=T;U.uB.value=B;U.uA.value=.03+1.7*e;U.uF.value=.3+.28*e;
-  U.uC1.value.copy(col('#33203f','#7a2748',e)).lerp(new THREE.Color('#2b2638'),ring);
-  U.uC2.value.copy(col('#e0607e','#ffd27a',e)).lerp(new THREE.Color('#d8cfe2'),ring);
-  DU.uC.value.copy(col('#f0a0b0','#ffd98a',e)).lerp(new THREE.Color('#fff4e0'),ring);DU.uO.value=arr;
+  c3(...BG,Math.pow(e,1.3)*.9,ring,bg);R.setClearColor(bg);S.fog.color.copy(bg);
+  c3(...LO,e,ring,U.uC1.value);c3(...HI,e,ring,U.uC2.value);c3(...DC,e,ring,DU.uC.value);DU.uO.value=arr;
+  const so=Math.max((1-ss(.14,.24,p))*.55*arr,ring*.9);lm.opacity=pm.opacity=so;mb.material.opacity=so;sym.visible=so>.01;moon.rotation.y=B*.25;
 
   const bp=beat*Math.PI,spread=(1+.5*e)*(1+(1-arr)*2.5);
   for(let i=0;i<N;i++){const q=D[i];
@@ -119,12 +160,15 @@ const frame=now=>{
   dg.attributes.position.needsUpdate=dg.attributes.sz.needsUpdate=true;
 
   const sh=e>.8?(e-.8)*.25:0;
-  C.position.set(mx*2.2+Math.sin(T*3.1)*sh,2.1+3.6*e+ring*8.5-my*1.2+Math.cos(T*2.7)*sh,11.5+3*e-ring*9.5);
+  C.position.set(mx*2.2+Math.sin(T*3.1)*sh,2.1+3.6*e+ring*8.5*Math.max(1,1.2/C.aspect)-my*1.2+Math.cos(T*2.7)*sh,11.5+3*e-ring*9.5);
   C.lookAt(0,.2+e*.5,0);
   R.render(S,C);
 
-  for(const s of says){const A=+s.dataset.a,Bq=+s.dataset.b;s.style.opacity=Math.min(ss(A-.025,A+.005,p),1-ss(Bq-.005,Bq+.025,p))}
-  cta.style.pointerEvents=p>.95?'auto':'none';
+  for(const s of says){const A=+s.dataset.a,Bq=+s.dataset.b;s.style.opacity=Math.min(ss(A-.02,A+.005,p),1-ss(Bq-.005,Bq+.02,p))}
+  cta.style.pointerEvents=p>.945?'auto':'none';
+  let n=-1;for(let i=0;i<P.length;i++)if(p>=P[i][0]-.004)n=i;
+  if(n!=cur){cur=n;pt.style.opacity=0;if(n>=0)setTimeout(()=>{if(cur!=n)return;pn.textContent=String(n+1).padStart(2,'0')+' / 22';ph.textContent=P[n][1];pp.textContent=P[n][2];pt.style.opacity=1},220)}
+  clock.textContent=p<W0?hm(930+30*p/W0):p<W1?hm(960+180*(p-W0)/(W1-W0)):'19h00';
   mq.setAttribute('d',d(pts.slice(0,Math.max(2,Math.round(p*100)+1))));
   tabs.forEach((t,i)=>t.classList.toggle('on',i==(p<W0?0:p<W1?1:2)));
   requestAnimationFrame(frame)};
