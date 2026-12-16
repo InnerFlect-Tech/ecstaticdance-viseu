@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A Sala — demo Ecstatic Dance Viseu</title>
-<meta name="claude:search" content="Demo imersiva em 3D para o Ecstatic Dance Viseu. Ao fazer scroll percorre-se uma sessão em três momentos, warm-up, ecstatic dance set e integration, sobre uma onda de partículas com sessenta pontos de luz, com vinte e dois pontos práticos ao longo do caminho. Verde-floresta, terracota, creme e dourado, com som opcional.">
+<meta name="description" content="Ecstatic Dance Viseu. Dança livre, sóbria e em comunidade: warm-up, ecstatic dance set e integration. Vê quantas pessoas vão à próxima edição e reserva o teu lugar.">
+<meta name="claude:search" content="Demo imersiva em 3D para o Ecstatic Dance Viseu. Ao fazer scroll percorre-se uma sessão em três momentos, warm-up, ecstatic dance set e integration, sobre uma onda de partículas com sessenta pontos de luz, e no fim mostra ao vivo quantas pessoas vão dançar e quantas ficam para comer, seguido da informação prática. Verde-floresta, terracota, creme e dourado, com som opcional.">
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;background:#13231c;color:#F5EFE6;font:300 16px/1.5 "DM Sans",system-ui,sans-serif}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #track{height:1100vh}
@@ -25,10 +26,9 @@ html,body{margin:0;background:#13231c;color:#F5EFE6;font:300 16px/1.5 "DM Sans",
 .say.low{top:auto;bottom:140px;transform:none}
 #end h2{margin-bottom:.15em}
 #go{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-#go button{min-height:44px;padding:11px 20px;border:1px solid #EDD08A;background:#101a16cc;color:#F5EFE6;font:inherit;font-size:14px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
-#go button:hover,#go button:focus-visible{background:#EDD08A;color:#13231c;outline:none}
-#go button[disabled]{opacity:.45;cursor:default;background:none;color:#F5EFE6}
-.say p.lg{font-size:13px;margin-top:10px;max-width:none}.say p.ex{font-size:13px;margin-top:14px;opacity:.8}.ex a{color:#EDD08A}
+#go a{display:inline-flex;align-items:center;text-decoration:none;min-height:44px;padding:11px 20px;border:1px solid #EDD08A;background:#101a16cc;color:#F5EFE6;font:inherit;font-size:14px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+#go a:hover,#go a:focus-visible{background:#EDD08A;color:#13231c;outline:none}
+.say p.lg{font-size:13px;margin-top:10px;max-width:none}.say p.ex{font-size:13px;margin-top:14px;opacity:.8}.ex a{color:#EDD08A}.ex b{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7fd08a;margin-right:8px;animation:lv 1.6s infinite}@keyframes lv{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.ex b{animation:none}}
 .d{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 6px 0 14px}.d.g{background:#EDD08A}.d.e{background:#E8693A}.d.f{border:1px solid #F5EFE688}
 #pt{left:22px;top:50%;transform:translateY(-50%);width:min(300px,30vw);border-left:1px solid #EDD08A;padding:4px 0 4px 16px;opacity:0;transition:opacity .35s}
 #pt u{display:block;text-decoration:none;color:#EDD08A;font-size:13px;letter-spacing:.2em}
@@ -38,7 +38,32 @@ html,body{margin:0;background:#13231c;color:#F5EFE6;font:300 16px/1.5 "DM Sans",
 #map svg{width:100%;height:52px;display:block;overflow:visible}
 #map div{display:grid;grid-template-columns:18fr 64fr 18fr;font-size:13px;text-align:center;gap:4px;letter-spacing:.06em;opacity:.75}
 #map div b{font-weight:400;transition:color .4s}#map div b.on{color:#EDD08A;font-weight:500}
-@media(max-width:760px){.say.low{bottom:120px}.say.end{top:auto;bottom:92px;transform:none}#go button{padding:10px 14px;font-size:13px}#top span:first-child{font-size:13px}#map div{grid-template-columns:24fr 52fr 24fr}}
+@media(max-width:760px){.say.low{bottom:120px}.say.end{top:auto;bottom:92px;transform:none}#go a{padding:10px 14px;font-size:13px}#top span:first-child{font-size:13px}#map div{grid-template-columns:24fr 52fr 24fr}}
+
+#info{position:relative;z-index:5;background:#101a16}
+#info section{padding:clamp(56px,9vw,110px) 24px}
+#info .in{max-width:940px;margin:0 auto}
+#info small{display:block;color:#B8862B;font-size:13px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:14px}
+#info h2{font:400 clamp(30px,5vw,54px)/1.1 "Cormorant Garamond",serif;text-transform:uppercase;letter-spacing:.08em;margin:0 0 .5em}
+#info h2 i{color:#EDD08A;font-style:italic;text-transform:none;letter-spacing:.02em}
+#info h3{font:500 24px/1.2 "Cormorant Garamond",serif;margin:0 0 6px}
+#info p{margin:0 0 1em;max-width:60ch;font-size:17px}
+#info a{color:inherit}
+.bt{display:inline-flex;align-items:center;min-height:48px;padding:12px 28px;border:1px solid currentColor;text-decoration:none;letter-spacing:.16em;text-transform:uppercase;font-size:14px;margin-top:8px}
+.bt:hover,.bt:focus-visible{background:#EDD08A;color:#13231c;border-color:#EDD08A;outline:none}
+.c3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:34px;margin-top:34px}
+.c3 u{display:block;text-decoration:none;color:#EDD08A;font:400 15px "Cormorant Garamond",serif;letter-spacing:.2em;margin-bottom:6px}
+.c3 p{font-size:16px!important}
+#info .paper{background:#F5EFE6;color:#13231c}.paper h2 i,.paper small{color:#7d2f12!important}
+.paper h4{font:500 13px "DM Sans",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#7d2f12;margin:38px 0 4px}
+details{border-bottom:1px solid #13231c33}
+summary{cursor:pointer;list-style:none;padding:14px 30px 14px 0;font:500 22px/1.2 "Cormorant Garamond",serif;position:relative;min-height:44px}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:4px;top:12px;color:#7d2f12}details[open] summary::after{content:"–"}
+summary:focus-visible{outline:2px solid #7d2f12;outline-offset:2px}
+details p{margin:0 0 16px!important;font-size:16px!important}
+#info .rust{background:#7d2f12}.rust small{color:#EDD08A!important}
+#info footer{padding:40px 24px 60px;font-size:15px;border-top:1px solid #F5EFE622}
+footer .in{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div class="ui" id="top"><span class="sf">Ecstatic Dance <b>Viseu</b></span><span id="clock" class="sf">15h30</span><button id="snd" aria-pressed="false">Ligar som</button></div>
@@ -49,12 +74,21 @@ html,body{margin:0;background:#13231c;color:#F5EFE6;font:300 16px/1.5 "DM Sans",
 <div class="ui say low" data-a=".55" data-b=".63"><h2>Solta</h2></div>
 <div class="ui say low" data-a=".72" data-b=".79"><p>A onda desce. A respiração volta.</p></div>
 <div class="ui say low" data-a=".84" data-b=".9"><small>3 · Integration</small><h2>Há uma <i>leveza</i> que só aparece<br>depois de nos movermos</h2></div>
-<div class="ui say end" data-a=".945" data-b="2"><div id="end"><h2><span id="nGo"></span> <i>vão</i></h2><p><span id="nEat"></span> ficam para comer · <span id="nFree"></span> lugares livres</p><p class="lg"><span class="d g"></span>dança<span class="d e"></span>dança e come<span class="d f"></span>livre</p><div id="go"><button data-e="0">Vou dançar</button><button data-e="1">Danço e fico para comer</button></div><p class="ex" id="ex">Números de exemplo · <a href="https://ecstaticdanceviseu.pt/faq.html">Antes de vires</a></p></div></div>
+<div class="ui say end" data-a=".945" data-b="2"><div id="end"><h2><span id="nGo"></span> <i id="nW">vão</i></h2><p id="nSub"><span id="nEat"></span> ficam para comer<span id="nFr"> · <span id="nFree"></span> lugares livres</span></p><p class="lg" id="lg"><span class="d g"></span>vai dançar<span class="d e"></span>fica para comer<span class="d f"></span>lugar livre</p><div id="go"><a href="https://ecstaticdanceviseu.pt/links">Vou dançar</a><a href="https://ecstaticdanceviseu.pt/links?jantar=1">Danço e fico para comer</a></div><p class="ex" id="ex"></p></div></div>
 
 
 <div class="ui" id="map"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path id="mk" fill="none" stroke="#F5EFE6" stroke-opacity=".5" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mp" fill="none" stroke="#F5EFE6" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mq" fill="none" stroke="#EDD08A" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
 <div><b>Warm-up</b><b>Ecstatic dance set</b><b>Integration</b></div></div>
 <div id="track"></div>
+<main id="info">
+<section id="proxima" class="rust"><div class="in"><small>Próxima edição</small><h2 id="nxT">Data a anunciar</h2><p id="nxD">As reservas abrem aqui e no Instagram.</p><a class="bt" href="https://ecstaticdanceviseu.pt/links">Reservar lugar</a></div></section>
+<section><div class="in"><small>O que é</small><h2>Dança livre, <i>sóbria</i>, em comunidade</h2><p>Um espaço para dançar sem passos, sem conversa na pista e sem substâncias. Não somos um retiro espiritual. Não somos um festival. Somos um evento de dança regular em Viseu, aberto a todos, guiado pela música e pelo respeito mútuo.</p>
+<div class="c3"><div><u>1</u><h3>Warm-up</h3><p>Chegar, tirar os sapatos, acordar o corpo. Abrimos em círculo.</p></div><div><u>2</u><h3>Ecstatic dance set</h3><p>Três horas em que o DJ desenha uma onda: sobe devagar, chega ao pico e volta à calma.</p></div><div><u>3</u><h3>Integration</h3><p>Pousar. Silêncio partilhado e círculo de encerramento.</p></div><div><u>Depois</u><h3>A mesa</h3><p>Há comida para quem quiser ficar. Marca-o quando reservas.</p></div></div></div></section>
+<section class="paper"><div class="in"><small>Antes de vires</small><h2>Tudo o que precisas de <i>saber</i></h2><h4>Chegar</h4><details><summary>Vens como és</summary><p>Não é preciso saber dançar. Não há passos, nem maneira certa.</p></details><details><summary>Podes vir só</summary><p>A maioria vem sozinha. Ninguém é obrigado a interagir.</p></details><details><summary>Roupa confortável</summary><p>Em camadas: a sala aquece durante a dança.</p></details><details><summary>Pés descalços</summary><p>Não precisas de calçado especial, nem de tapete.</p></details><details><summary>Traz a tua garrafa</summary><p>Há chá, água e reposição no local.</p></details><details><summary>Chega à abertura das portas</summary><p>Sobretudo se for a primeira vez.</p></details><details><summary>Círculo de abertura</summary><p>Lembramos os acordos. Ninguém é obrigado a falar.</p></details><h4>Na pista</h4><details><summary>Três horas de música</summary><p>Da quietude ao pico, e de volta à calma.</p></details><details><summary>Silêncio na pista</summary><p>A conversa fica para antes e depois, e é muito bem-vinda.</p></details><details><summary>Telemóvel na mochila</summary><p>Sem fotos nem vídeos na pista.</p></details><details><summary>Sem substâncias</summary><p>A dança já altera o estado. Todos presentes da mesma forma.</p></details><details><summary>Consentimento</summary><p>Todo o contacto começa com um convite. Um recuo é resposta.</p></details><details><summary>Move-te como quiseres</summary><p>Pequeno, intenso, ou sentado no chão. Tudo conta.</p></details><details><summary>Há alguém a cuidar</summary><p>O facilitador está presente se algo não estiver bem.</p></details><details><summary>Podes parar</summary><p>Há um espaço de descanso fora da pista.</p></details><details><summary>Podes sair</summary><p>Quando precisares, com cuidado para não interromper.</p></details><details><summary>Todos os corpos, todas as idades</summary><p>Mobilidade reduzida é bem-vinda. Crianças com um adulto.</p></details><details><summary>Círculo de encerramento</summary><p>Silêncio partilhado e, se quiseres, uma palavra.</p></details><details><summary>Não é religioso</summary><p>Sem rituais obrigatórios, sem linguagem esotérica. É dança.</p></details><h4>Bilhete</h4><details><summary>Paga o que for honesto</summary><p>Escala em passos de 5€. Se o preço for obstáculo, escreve-nos.</p></details><details><summary>Reserva obrigatória</summary><p>Lugares limitados, confirmados por ordem de pagamento.</p></details><details><summary>Se não puderes vir</summary><p>Mais de 5 dias: reembolso. 2 a 5 dias: crédito. Menos de 48h: transfere o lugar.</p></details><p style="margin-top:28px">Mais perguntas no <a href="https://ecstaticdanceviseu.pt/faq">FAQ completo</a>.</p></div></section>
+<section><div class="in"><small>Edições anteriores</small><h2>A dança <i>continua</i></h2>
+<div class="c3"><div><u>#02 · 27 Junho 2026</u><h3>Nua e Crua, Viseu</h3><p>Alessiana, cerimónia de cacau. B-File, DJ. Rodrigo Neves, música ao vivo.</p></div><div><u>#01 · 23 Maio 2026</u><h3>Nua e Crua, Viseu</h3><p>Carolina Gomes, warm-up. Nu Moksa, DJ. Liliana Pereira e Ana Ferreira, integração.</p></div></div></div></section>
+<footer><div class="in"><span>Ecstatic Dance Viseu · Viseu, Portugal</span><a href="mailto:info@ecstaticdanceviseu.pt">info@ecstaticdanceviseu.pt</a><a href="https://instagram.com/ecstaticdance.viseu">Instagram @ecstaticdance.viseu</a><a href="https://ecstaticdanceviseu.pt/contacto">Contacto</a></div></footer>
+</main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>{
@@ -99,12 +133,25 @@ S.add(new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:DU,transparent:true
 vertexShader:`attribute float sz,st;uniform float uPx;varying float vS;void main(){vS=st;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=uPx*sz*150./-m.z;gl_Position=projectionMatrix*m;}`,
 fragmentShader:`uniform vec3 uC;uniform float uO,uR;varying float vS;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float c=smoothstep(.28,.0,r),h=pow(1.-r,2.5);vec3 a=mix(uC,vec3(1.),c),b=vS>1.5?mix(vec3(.95,.36,.16),vec3(1.,.7,.5),c):vS>.5?mix(vec3(.93,.78,.45),vec3(1.,.95,.8),c):uC;gl_FragColor=vec4(mix(a,b,uR),(c+h*.55)*uO*mix(1.,vS<.5?.32:1.,uR));}`})));
 
-// quem vai: números de exemplo, guardados só nesta página
-let nG=38,nE=14;const ord=[...Array(N).keys()].sort((a,b)=>(a*37%N)-(b*37%N));
-const paint=()=>{ord.forEach((i,k)=>st[i]=k<nE?2:k<nG?1:0);dg.attributes.st.needsUpdate=true;nGo.textContent=nG;nEat.textContent=nE;nFree.textContent=N-nG};paint();
-go.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(nG>=N)return;nG++;if(+b.dataset.e)nE++;paint();go.querySelectorAll('button').forEach(x=>x.disabled=true);ex.textContent='A tua bolinha entrou na roda. Exemplo: nada foi guardado.'});
 const K=h=>new THREE.Color(h),c3=(A,B,Cc,e,r,out)=>out.copy(A).lerp(B,e).lerp(Cc,r);
 const BG=[K('#13231c'),K('#7d2f12'),K('#101a16')],LO=[K('#3D5C4F'),K('#C4593F'),K('#2A3D35')],HI=[K('#D4A85A'),K('#F5EFE6'),K('#F5EFE6')],DC=[K('#EDD08A'),K('#fff3d6'),K('#F5EFE6')],bg=K(0);
+// duas rodas: no círculo os lugares (acesos = quem vai), na órbita quem fica para comer
+const rm=S.children[S.children.length-1].material.clone();rm.uniforms.uPx.value=R.getPixelRatio();rm.uniforms.uR.value=1;rm.uniforms.uC.value=K('#F5EFE6');
+const rg=new THREE.BufferGeometry(),rP=new THREE.Points(rg,rm);rP.position.y=.3;rP.frustumCulled=false;S.add(rP);
+const build=(cap,go,eat)=>{const n=cap+eat,a=new Float32Array(n*3),z=new Float32Array(n),t=new Float32Array(n),s0=2.6*Math.min(1,Math.sqrt(60/Math.max(cap,1))),st=6.2832/Math.max(cap,eat,1);
+  for(let i=0;i<n;i++){const o=i>=cap,w=o?(i-cap)*st:i/cap*6.2832,r=o?RR*1.32:RR;a[i*3]=Math.sin(w)*r;a[i*3+2]=-Math.cos(w)*r;z[i]=o?s0*.85:s0;t[i]=o?2:i<go?1:0}
+  rg.setAttribute('position',new THREE.BufferAttribute(a,3));rg.setAttribute('sz',new THREE.BufferAttribute(z,1));rg.setAttribute('st',new THREE.BufferAttribute(t,1))};
+// números reais da próxima edição; sem resposta do servidor mostra um exemplo assinalado
+let live=false;
+const set=(j,exm)=>{const ev=j.event;
+  if(!ev){build(60,0,0);nGo.textContent='Em breve';nW.textContent='';nSub.textContent='A próxima edição ainda não abriu reservas.';lg.hidden=go.hidden=true;ex.innerHTML='Segue <a href="https://instagram.com/ecstaticdance.viseu">@ecstaticdance.viseu</a> para saberes a data';return}
+  const g=j.going,cap=j.capacity>0?Math.max(j.capacity,g):g,e=Math.min(j.dinner||0,g);build(cap,g,e);
+  nGo.textContent=g;nW.textContent=g==1?'vai':'vão';nEat.textContent=e;nFree.textContent=cap-g;nFr.hidden=!(j.capacity>0);
+  ex.innerHTML=exm?'Números de exemplo: fora do site não há ligação às reservas':'<b></b>Ao vivo, pelas reservas confirmadas';
+  if(ev.date){const dt=new Date(ev.date+'T12:00');nxT.textContent=dt.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    nxD.textContent=[ev.title,ev.doors_open&&'Portas às '+ev.doors_open,ev.dance_start&&ev.dance_end&&'Dança das '+ev.dance_start+' às '+ev.dance_end,ev.location,ev.min_price&&'A partir de '+ev.min_price+'€'].filter(Boolean).join(' · ')}};
+const load=()=>fetch('/api/live-count.php',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.ok)throw 0;live=true;set(j,false)}).catch(()=>{if(!live)set({event:{},capacity:60,going:38,dinner:14},true)});
+load();setInterval(load,30000);
 let p=0,T=0,B=0,beat=0,mx=0,my=0,last=performance.now(),cur=-2;
 const rs=()=>{R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};addEventListener('resize',rs);rs();
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
@@ -121,7 +168,7 @@ snd.onclick=()=>{try{if(!ac)startAudio();on=!on;on?ac.resume():ac.suspend();snd.
 
 const frame=now=>{
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  const max=document.documentElement.scrollHeight-innerHeight,pt0=max>0?scrollY/max:0;p+=(pt0-p)*Math.min(1,dt*4);
+  const max=track.offsetHeight-innerHeight,pt0=max>0?Math.min(1,scrollY/max):0;p+=(pt0-p)*Math.min(1,dt*4);
   const e=E(p),arr=ss(0,.1,p),ring=ss(.84,.95,p),k=still?0:1;
   T+=dt*k*(.35+2.4*e);B+=dt*k*.9;
   const b0=beat;beat+=dt*k*(58+68*e)/60;
@@ -130,7 +177,7 @@ const frame=now=>{
 
   U.uT.value=T;U.uB.value=B;U.uA.value=.03+1.7*e;U.uF.value=.3+.28*e;
   c3(...BG,Math.pow(e,1.3)*.9,ring,bg);R.setClearColor(bg);S.fog.color.copy(bg);
-  c3(...LO,e,ring,U.uC1.value);c3(...HI,e,ring,U.uC2.value);c3(...DC,e,ring,DU.uC.value);DU.uO.value=arr;
+  c3(...LO,e,ring,U.uC1.value);c3(...HI,e,ring,U.uC2.value);c3(...DC,e,ring,DU.uC.value);const cf=ss(.9,.95,p);DU.uO.value=arr*(1-cf);rm.uniforms.uO.value=cf;rP.visible=cf>.01;
   const so=Math.max((1-ss(.14,.24,p))*.55*arr,ring*.9);lm.opacity=pm.opacity=so;mb.material.opacity=so;sym.visible=so>.01;moon.rotation.y=B*.25;
 
   const bp=beat*Math.PI,spread=(1+.5*e)*(1+(1-arr)*2.5);
@@ -149,7 +196,7 @@ const frame=now=>{
   R.render(S,C);
 
   for(const s of says){const A=+s.dataset.a,Bq=+s.dataset.b;s.style.opacity=Math.min(ss(A-.02,A+.005,p),1-ss(Bq-.005,Bq+.02,p))}
-  end.style.pointerEvents=p>.945?'auto':'none';DU.uR.value=ring;
+  end.style.pointerEvents=p>.945?'auto':'none';
   clock.textContent=p<W0?hm(930+30*p/W0):p<W1?hm(960+180*(p-W0)/(W1-W0)):'19h00';
   mq.setAttribute('d',d(pts.slice(0,Math.max(2,Math.round(p*100)+1))));
   tabs.forEach((t,i)=>t.classList.toggle('on',i==(p<W0?0:p<W1?1:2)));
