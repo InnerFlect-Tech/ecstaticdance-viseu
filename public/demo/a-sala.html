@@ -23,8 +23,13 @@ html,body{margin:0;background:#13231c;color:#F5EFE6;font:300 16px/1.5 "DM Sans",
 .say small{display:block;margin-bottom:14px;color:#EDD08A;font-size:14px;letter-spacing:.2em;text-transform:uppercase}
 .say small::after{content:"";display:block;width:60px;height:1px;background:#EDD08A;margin:12px auto 0}
 .say.low{top:auto;bottom:140px;transform:none}
-#cta{pointer-events:auto;display:inline-block;margin-top:22px;padding:13px 28px;border:1px solid #EDD08A;color:#F5EFE6;text-decoration:none;letter-spacing:.18em;text-transform:uppercase;font-size:14px}
-#cta:hover,#cta:focus-visible{background:#EDD08A;color:#13231c;outline:none}
+#end h2{margin-bottom:.15em}
+#go{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+#go button{min-height:44px;padding:11px 20px;border:1px solid #EDD08A;background:#101a16cc;color:#F5EFE6;font:inherit;font-size:14px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+#go button:hover,#go button:focus-visible{background:#EDD08A;color:#13231c;outline:none}
+#go button[disabled]{opacity:.45;cursor:default;background:none;color:#F5EFE6}
+.say p.lg{font-size:13px;margin-top:10px;max-width:none}.say p.ex{font-size:13px;margin-top:14px;opacity:.8}.ex a{color:#EDD08A}
+.d{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 6px 0 14px}.d.g{background:#EDD08A}.d.e{background:#E8693A}.d.f{border:1px solid #F5EFE688}
 #pt{left:22px;top:50%;transform:translateY(-50%);width:min(300px,30vw);border-left:1px solid #EDD08A;padding:4px 0 4px 16px;opacity:0;transition:opacity .35s}
 #pt u{display:block;text-decoration:none;color:#EDD08A;font-size:13px;letter-spacing:.2em}
 #pt h3{font:500 24px/1.15 "Cormorant Garamond",serif;margin:4px 0 6px}
@@ -33,7 +38,7 @@ html,body{margin:0;background:#13231c;color:#F5EFE6;font:300 16px/1.5 "DM Sans",
 #map svg{width:100%;height:52px;display:block;overflow:visible}
 #map div{display:grid;grid-template-columns:18fr 64fr 18fr;font-size:13px;text-align:center;gap:4px;letter-spacing:.06em;opacity:.75}
 #map div b{font-weight:400;transition:color .4s}#map div b.on{color:#EDD08A;font-weight:500}
-@media(max-width:760px){#pt{left:16px;right:16px;top:74px;transform:none;width:auto;max-width:340px}#pt h3{font-size:21px}.say.low{bottom:120px}#top span:first-child{font-size:13px}#map div{grid-template-columns:24fr 52fr 24fr}}
+@media(max-width:760px){.say.low{bottom:120px}.say.end{top:auto;bottom:92px;transform:none}#go button{padding:10px 14px;font-size:13px}#top span:first-child{font-size:13px}#map div{grid-template-columns:24fr 52fr 24fr}}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div class="ui" id="top"><span class="sf">Ecstatic Dance <b>Viseu</b></span><span id="clock" class="sf">15h30</span><button id="snd" aria-pressed="false">Ligar som</button></div>
@@ -44,9 +49,8 @@ html,body{margin:0;background:#13231c;color:#F5EFE6;font:300 16px/1.5 "DM Sans",
 <div class="ui say low" data-a=".55" data-b=".63"><h2>Solta</h2></div>
 <div class="ui say low" data-a=".72" data-b=".79"><p>A onda desce. A respiração volta.</p></div>
 <div class="ui say low" data-a=".84" data-b=".9"><small>3 · Integration</small><h2>Há uma <i>leveza</i> que só aparece<br>depois de nos movermos</h2></div>
-<div class="ui say" data-a=".945" data-b="2"><h2>Vem <i>dançar</i></h2><p>Viseu · lugares limitados</p><a id="cta" href="https://ecstaticdanceviseu.pt/links">Próxima edição</a></div>
+<div class="ui say end" data-a=".945" data-b="2"><div id="end"><h2><span id="nGo"></span> <i>vão</i></h2><p><span id="nEat"></span> ficam para comer · <span id="nFree"></span> lugares livres</p><p class="lg"><span class="d g"></span>dança<span class="d e"></span>dança e come<span class="d f"></span>livre</p><div id="go"><button data-e="0">Vou dançar</button><button data-e="1">Danço e fico para comer</button></div><p class="ex" id="ex">Números de exemplo · <a href="https://ecstaticdanceviseu.pt/faq.html">Antes de vires</a></p></div></div>
 
-<div class="ui" id="pt"><u id="pn"></u><h3 id="ph"></h3><p id="pp"></p></div>
 
 <div class="ui" id="map"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path id="mk" fill="none" stroke="#F5EFE6" stroke-opacity=".5" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mp" fill="none" stroke="#F5EFE6" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mq" fill="none" stroke="#EDD08A" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
 <div><b>Warm-up</b><b>Ecstatic dance set</b><b>Integration</b></div></div>
@@ -58,34 +62,9 @@ const W0=.18,W1=.82,BASE=.06;
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const E=p=>p<W0?BASE:p<W1?BASE+(1-BASE)*Math.pow(Math.sin(Math.PI*Math.pow((p-W0)/(W1-W0),1.4)),1.5):BASE*(1-ss(W1,.97,p));
 
-// 22 pontos práticos, do FAQ do site, colocados no momento da sessão em que fazem sentido
-const P=[
-[.026,'Vens como és','Não é preciso saber dançar. Não há passos, nem maneira certa.'],
-[.047,'Podes vir só','A maioria vem sozinha. Ninguém é obrigado a interagir.'],
-[.068,'Roupa confortável','Em camadas: a sala aquece durante a dança.'],
-[.089,'Pés descalços','Não precisas de calçado especial, nem de tapete.'],
-[.11,'Traz a tua garrafa','Há chá, água e reposição no local.'],
-[.131,'Portas às 15h30','Chega à abertura, sobretudo se for a primeira vez.'],
-[.155,'Círculo de abertura','Lembramos os acordos. Ninguém é obrigado a falar.'],
-[.19,'16h00, começa a jornada','Três horas de música: da quietude ao pico, e de volta à calma.'],
-[.31,'Silêncio na pista','A conversa fica para antes e depois, e é muito bem-vinda.'],
-[.36,'Telemóvel na mochila','Sem fotos nem vídeos na pista.'],
-[.41,'Sem substâncias','A dança já altera o estado. Todos presentes da mesma forma.'],
-[.46,'Consentimento','Todo o contacto começa com um convite. Um recuo é resposta.'],
-[.51,'Move-te como quiseres','Pequeno, intenso, ou sentado no chão. Tudo conta.'],
-[.635,'Há alguém a cuidar','O facilitador está presente se algo não estiver bem.'],
-[.675,'Podes parar','Há um espaço de descanso fora da pista.'],
-[.715,'Podes sair','Quando precisares, com cuidado para não interromper.'],
-[.795,'Todos os corpos, todas as idades','Mobilidade reduzida é bem-vinda. Crianças com um adulto.'],
-[.905,'Círculo de encerramento','Silêncio partilhado e, se quiseres, uma palavra.'],
-[.925,'Não é religioso','Sem rituais obrigatórios, sem linguagem esotérica. É dança.'],
-[.955,'Paga o que for honesto','Escala em passos de 5€. Se o preço for obstáculo, escreve-nos.'],
-[.972,'Reserva obrigatória','Lugares limitados, confirmados por ordem de pagamento.'],
-[.989,'Se não puderes vir','Mais de 5 dias: reembolso. 2 a 5 dias: crédito. Menos de 48h: transfere o lugar.']];
-
 const yE=p=>18-E(p)*16,pts=Array.from({length:101},(_,i)=>[i,yE(i/100)]);
 const d=a=>a.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1].toFixed(2)).join('');
-mp.setAttribute('d',d(pts));mk.setAttribute('d',P.map(q=>`M${(q[0]*100).toFixed(1)} ${(yE(q[0])-2.2).toFixed(1)}v4.4`).join(''));
+mp.setAttribute('d',d(pts));
 const says=[...document.querySelectorAll('.say')],tabs=[...document.querySelectorAll('#map b')];
 const hm=m=>Math.floor(m/60)+'h'+String(Math.floor(m%60)).padStart(2,'0');
 
@@ -112,14 +91,18 @@ sym.add(new THREE.LineLoop(loop(96,RR),lm),new THREE.LineLoop(loop(3,RR*2),lm),n
 const moon=new THREE.Group(),mb=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),new THREE.MeshBasicMaterial({color:0xF5EFE6,transparent:true}));mb.position.z=-RR*1.32;moon.add(mb);sym.add(moon);sym.position.y=.12;S.add(sym);
 
 // 60 pessoas
-const N=60,dg=new THREE.BufferGeometry(),dp=new Float32Array(N*3),ds=new Float32Array(N);
+const N=60,dg=new THREE.BufferGeometry(),dp=new Float32Array(N*3),ds=new Float32Array(N),st=new Float32Array(N);
 const D=Array.from({length:N},(_,i)=>{const an=i*2.39996,r=.8+Math.sqrt(i/N)*5.2;return{x:Math.cos(an)*r,z:Math.sin(an)*r*.75,ph:Math.random()*6.28,s:.6+Math.random()*.8,rx:Math.cos(i/N*6.283)*RR,rz:Math.sin(i/N*6.283)*RR}});
-dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dg.setAttribute('sz',new THREE.BufferAttribute(ds,1));
-const DU={uC:{value:new THREE.Color()},uPx:U.uPx,uO:{value:0}};
+dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dg.setAttribute('sz',new THREE.BufferAttribute(ds,1));dg.setAttribute('st',new THREE.BufferAttribute(st,1));
+const DU={uC:{value:new THREE.Color()},uPx:U.uPx,uO:{value:0},uR:{value:0}};
 S.add(new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:DU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-vertexShader:`attribute float sz;uniform float uPx;void main(){vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=uPx*sz*150./-m.z;gl_Position=projectionMatrix*m;}`,
-fragmentShader:`uniform vec3 uC;uniform float uO;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float c=smoothstep(.28,.0,r),h=pow(1.-r,2.5);gl_FragColor=vec4(mix(uC,vec3(1.),c),(c+h*.55)*uO);}`})));
+vertexShader:`attribute float sz,st;uniform float uPx;varying float vS;void main(){vS=st;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=uPx*sz*150./-m.z;gl_Position=projectionMatrix*m;}`,
+fragmentShader:`uniform vec3 uC;uniform float uO,uR;varying float vS;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float c=smoothstep(.28,.0,r),h=pow(1.-r,2.5);vec3 a=mix(uC,vec3(1.),c),b=vS>1.5?mix(vec3(.95,.36,.16),vec3(1.,.7,.5),c):vS>.5?mix(vec3(.93,.78,.45),vec3(1.,.95,.8),c):uC;gl_FragColor=vec4(mix(a,b,uR),(c+h*.55)*uO*mix(1.,vS<.5?.32:1.,uR));}`})));
 
+// quem vai: números de exemplo, guardados só nesta página
+let nG=38,nE=14;const ord=[...Array(N).keys()].sort((a,b)=>(a*37%N)-(b*37%N));
+const paint=()=>{ord.forEach((i,k)=>st[i]=k<nE?2:k<nG?1:0);dg.attributes.st.needsUpdate=true;nGo.textContent=nG;nEat.textContent=nE;nFree.textContent=N-nG};paint();
+go.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(nG>=N)return;nG++;if(+b.dataset.e)nE++;paint();go.querySelectorAll('button').forEach(x=>x.disabled=true);ex.textContent='A tua bolinha entrou na roda. Exemplo: nada foi guardado.'});
 const K=h=>new THREE.Color(h),c3=(A,B,Cc,e,r,out)=>out.copy(A).lerp(B,e).lerp(Cc,r);
 const BG=[K('#13231c'),K('#7d2f12'),K('#101a16')],LO=[K('#3D5C4F'),K('#C4593F'),K('#2A3D35')],HI=[K('#D4A85A'),K('#F5EFE6'),K('#F5EFE6')],DC=[K('#EDD08A'),K('#fff3d6'),K('#F5EFE6')],bg=K(0);
 let p=0,T=0,B=0,beat=0,mx=0,my=0,last=performance.now(),cur=-2;
@@ -156,18 +139,17 @@ const frame=now=>{
     x+=(q.rx-x)*ring;z+=(q.rz-z)*ring;
     const hop=e*Math.abs(Math.sin(bp*(i%3==0?.5:1)+q.ph*(i%2)))*(.5+.6*q.s);
     dp[i*3]=x;dp[i*3+1]=hgt(x,z)+.22+hop*(1-ring);dp[i*3+2]=z;
-    ds[i]=.75+.5*q.s+e*.6*Math.abs(Math.sin(bp+q.ph))+ring*.2*Math.sin(B*1.2)}
+    ds[i]=.75+.5*q.s+e*.6*Math.abs(Math.sin(bp+q.ph))+ring*(1.5+.15*Math.sin(B*1.2+i))}
   dg.attributes.position.needsUpdate=dg.attributes.sz.needsUpdate=true;
 
+  const zo=C.aspect<.8?ring*3.6:0;
   const sh=e>.8?(e-.8)*.25:0;
-  C.position.set(mx*2.2+Math.sin(T*3.1)*sh,2.1+3.6*e+ring*8.5*Math.max(1,1.2/C.aspect)-my*1.2+Math.cos(T*2.7)*sh,11.5+3*e-ring*9.5);
-  C.lookAt(0,.2+e*.5,0);
+  C.position.set(mx*2.2+Math.sin(T*3.1)*sh,2.1+3.6*e+ring*8.5*Math.max(1,1.2/C.aspect)-my*1.2+Math.cos(T*2.7)*sh,11.5+3*e-ring*9.5+zo);
+  C.lookAt(0,.2+e*.5,zo);
   R.render(S,C);
 
   for(const s of says){const A=+s.dataset.a,Bq=+s.dataset.b;s.style.opacity=Math.min(ss(A-.02,A+.005,p),1-ss(Bq-.005,Bq+.02,p))}
-  cta.style.pointerEvents=p>.945?'auto':'none';
-  let n=-1;for(let i=0;i<P.length;i++)if(p>=P[i][0]-.004)n=i;
-  if(n!=cur){cur=n;pt.style.opacity=0;if(n>=0)setTimeout(()=>{if(cur!=n)return;pn.textContent=String(n+1).padStart(2,'0')+' / 22';ph.textContent=P[n][1];pp.textContent=P[n][2];pt.style.opacity=1},220)}
+  end.style.pointerEvents=p>.945?'auto':'none';DU.uR.value=ring;
   clock.textContent=p<W0?hm(930+30*p/W0):p<W1?hm(960+180*(p-W0)/(W1-W0)):'19h00';
   mq.setAttribute('d',d(pts.slice(0,Math.max(2,Math.round(p*100)+1))));
   tabs.forEach((t,i)=>t.classList.toggle('on',i==(p<W0?0:p<W1?1:2)));
