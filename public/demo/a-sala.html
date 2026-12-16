@@ -74,7 +74,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-betwe
 <div class="ui say low" data-a=".55" data-b=".63"><h2>Solta</h2></div>
 <div class="ui say low" data-a=".72" data-b=".79"><p>A onda desce. A respiração volta.</p></div>
 <div class="ui say low" data-a=".84" data-b=".9"><small>3 · Integration</small><h2>Há uma <i>leveza</i> que só aparece<br>depois de nos movermos</h2></div>
-<div class="ui say end" data-a=".945" data-b="2"><div id="end"><h2><span id="nGo"></span> <i id="nW">vão</i></h2><p id="nSub"><span id="nEat"></span> ficam para comer<span id="nFr"> · <span id="nFree"></span> lugares livres</span></p><p class="lg" id="lg"><span class="d g"></span>vai dançar<span class="d e"></span>fica para comer<span class="d f"></span>lugar livre</p><div id="go"><a href="https://ecstaticdanceviseu.pt/links">Vou dançar</a><a href="https://ecstaticdanceviseu.pt/links?jantar=1">Danço e fico para comer</a></div><p class="ex" id="ex"></p></div></div>
+<div class="ui say end" data-a=".945" data-b="2"><div id="end"><h2><span id="nGo"></span> <i id="nW">vão</i></h2><p id="nSub"><span id="nEat"></span> de <span id="nMc"></span> jantares<span id="nFr"> · <span id="nFree"></span> lugares livres</span></p><p class="lg" id="lg"><span class="d g"></span>vai dançar<span class="d e"></span>jantar marcado<span class="d f"></span>livre</p><div id="go"><a href="https://ecstaticdanceviseu.pt/links">Vou dançar</a><a href="https://ecstaticdanceviseu.pt/links?jantar=1">Danço e fico para comer</a></div><p class="ex" id="ex"></p></div></div>
 
 
 <div class="ui" id="map"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path id="mk" fill="none" stroke="#F5EFE6" stroke-opacity=".5" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mp" fill="none" stroke="#F5EFE6" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/><path id="mq" fill="none" stroke="#EDD08A" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
@@ -131,26 +131,27 @@ dg.setAttribute('position',new THREE.BufferAttribute(dp,3));dg.setAttribute('sz'
 const DU={uC:{value:new THREE.Color()},uPx:U.uPx,uO:{value:0},uR:{value:0}};
 S.add(new THREE.Points(dg,new THREE.ShaderMaterial({uniforms:DU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
 vertexShader:`attribute float sz,st;uniform float uPx;varying float vS;void main(){vS=st;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=uPx*sz*150./-m.z;gl_Position=projectionMatrix*m;}`,
-fragmentShader:`uniform vec3 uC;uniform float uO,uR;varying float vS;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float c=smoothstep(.28,.0,r),h=pow(1.-r,2.5);vec3 a=mix(uC,vec3(1.),c),b=vS>1.5?mix(vec3(.95,.36,.16),vec3(1.,.7,.5),c):vS>.5?mix(vec3(.93,.78,.45),vec3(1.,.95,.8),c):uC;gl_FragColor=vec4(mix(a,b,uR),(c+h*.55)*uO*mix(1.,vS<.5?.32:1.,uR));}`})));
+fragmentShader:`uniform vec3 uC;uniform float uO,uR;varying float vS;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float c=smoothstep(.28,.0,r),h=pow(1.-r,2.5);vec3 a=mix(uC,vec3(1.),c),b=vS>1.5?mix(vec3(.95,.36,.16),vec3(1.,.7,.5),c):vS>.5?mix(vec3(.93,.78,.45),vec3(1.,.95,.8),c):uC;gl_FragColor=vec4(mix(a,b,uR),(c+h*.55)*uO*mix(1.,(vS<.5||vS>2.5)?.3:1.,uR));}`})));
 
 const K=h=>new THREE.Color(h),c3=(A,B,Cc,e,r,out)=>out.copy(A).lerp(B,e).lerp(Cc,r);
 const BG=[K('#13231c'),K('#7d2f12'),K('#101a16')],LO=[K('#3D5C4F'),K('#C4593F'),K('#2A3D35')],HI=[K('#D4A85A'),K('#F5EFE6'),K('#F5EFE6')],DC=[K('#EDD08A'),K('#fff3d6'),K('#F5EFE6')],bg=K(0);
 // duas rodas: no círculo os lugares (acesos = quem vai), na órbita quem fica para comer
 const rm=S.children[S.children.length-1].material.clone();rm.uniforms.uPx.value=R.getPixelRatio();rm.uniforms.uR.value=1;rm.uniforms.uC.value=K('#F5EFE6');
 const rg=new THREE.BufferGeometry(),rP=new THREE.Points(rg,rm);rP.position.y=.3;rP.frustumCulled=false;S.add(rP);
-const build=(cap,go,eat)=>{const n=cap+eat,a=new Float32Array(n*3),z=new Float32Array(n),t=new Float32Array(n),s0=2.6*Math.min(1,Math.sqrt(60/Math.max(cap,1))),st=6.2832/Math.max(cap,eat,1);
-  for(let i=0;i<n;i++){const o=i>=cap,w=o?(i-cap)*st:i/cap*6.2832,r=o?RR*1.32:RR;a[i*3]=Math.sin(w)*r;a[i*3+2]=-Math.cos(w)*r;z[i]=o?s0*.85:s0;t[i]=o?2:i<go?1:0}
+const MEALS=40; // jantares disponíveis por edição (a rever)
+const build=(cap,go,mc,eat)=>{const n=cap+mc,a=new Float32Array(n*3),z=new Float32Array(n),t=new Float32Array(n),s0=2.6*Math.min(1,Math.sqrt(60/Math.max(cap,1))),st=6.2832/Math.max(mc,1);
+  for(let i=0;i<n;i++){const o=i>=cap,w=o?(i-cap)*st:i/cap*6.2832,r=o?RR*1.32:RR;a[i*3]=Math.sin(w)*r;a[i*3+2]=-Math.cos(w)*r;z[i]=o?s0*.85:s0;t[i]=o?(i-cap<eat?2:3):i<go?1:0}
   rg.setAttribute('position',new THREE.BufferAttribute(a,3));rg.setAttribute('sz',new THREE.BufferAttribute(z,1));rg.setAttribute('st',new THREE.BufferAttribute(t,1))};
 // números reais da próxima edição; sem resposta do servidor mostra um exemplo assinalado
 let live=false;
 const set=(j,exm)=>{const ev=j.event;
-  if(!ev){build(60,0,0);nGo.textContent='Em breve';nW.textContent='';nSub.textContent='A próxima edição ainda não abriu reservas.';lg.hidden=go.hidden=true;ex.innerHTML='Segue <a href="https://instagram.com/ecstaticdance.viseu">@ecstaticdance.viseu</a> para saberes a data';return}
-  const g=j.going,cap=j.capacity>0?Math.max(j.capacity,g):g,e=Math.min(j.dinner||0,g);build(cap,g,e);
+  if(!ev){build(30,0,MEALS,0);nGo.textContent='Em breve';nW.textContent='';nSub.textContent='A próxima edição ainda não abriu reservas.';lg.hidden=go.hidden=true;ex.innerHTML='Segue <a href="https://instagram.com/ecstaticdance.viseu">@ecstaticdance.viseu</a> para saberes a data';return}
+  const g=j.going,cap=j.capacity>0?Math.max(j.capacity,g):g,e=j.dinner||0,mc=Math.max(j.dinner_capacity||MEALS,e);build(cap,g,mc,e);nMc.textContent=mc;
   nGo.textContent=g;nW.textContent=g==1?'vai':'vão';nEat.textContent=e;nFree.textContent=cap-g;nFr.hidden=!(j.capacity>0);
   ex.innerHTML=exm?'Números de exemplo: fora do site não há ligação às reservas':'<b></b>Ao vivo, pelas reservas confirmadas';
   if(ev.date){const dt=new Date(ev.date+'T12:00');nxT.textContent=dt.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     nxD.textContent=[ev.title,ev.doors_open&&'Portas às '+ev.doors_open,ev.dance_start&&ev.dance_end&&'Dança das '+ev.dance_start+' às '+ev.dance_end,ev.location,ev.min_price&&'A partir de '+ev.min_price+'€'].filter(Boolean).join(' · ')}};
-const load=()=>fetch('/api/live-count.php',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.ok)throw 0;live=true;set(j,false)}).catch(()=>{if(!live)set({event:{},capacity:60,going:38,dinner:14},true)});
+const load=()=>fetch('/api/live-count.php',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.ok)throw 0;live=true;set(j,false)}).catch(()=>{if(!live)set({event:{},capacity:30,going:8,dinner:0},true)});
 load();setInterval(load,30000);
 let p=0,T=0,B=0,beat=0,mx=0,my=0,last=performance.now(),cur=-2;
 const rs=()=>{R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};addEventListener('resize',rs);rs();
