@@ -67,11 +67,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'title' => $title,
                 'owner' => ($o = trim((string) ($_POST['owner'] ?? ''))) !== '' ? $o : null,
                 'status' => 'todo',
-                'due_date' => null,
+                'due_date' => $postDate,
                 'post_date' => $postDate,
                 'phase' => $phaseRaw !== '' ? (int) $phaseRaw : null,
                 'channel' => ($c = trim((string) ($_POST['channel'] ?? ''))) !== '' ? $c : null,
                 'details' => ($d = trim((string) ($_POST['details'] ?? ''))) !== '' ? $d : null,
+                'event_id' => $selectedPlaceEvent > 0 ? $selectedPlaceEvent : (edv_campaign_active_event($pdo)['id'] ?? null),
             ]);
             $flash = 'Post adicionado ao calendário.';
         }
@@ -185,7 +186,14 @@ foreach ($promoPlaces as $pl) {
     }
 }
 
-[$calYear, $calMonth] = edv_campaign_calendar_ym((string) ($_GET['ym'] ?? ''));
+$calFallbackDate = null;
+foreach ($promoEvents as $ev) {
+    if ((int) $ev['id'] === $selectedPlaceEvent) {
+        $calFallbackDate = (string) $ev['date'];
+        break;
+    }
+}
+[$calYear, $calMonth] = edv_campaign_calendar_ym((string) ($_GET['ym'] ?? ''), $calFallbackDate);
 $calByDate = [];
 foreach ($rows as $r) {
     $d = (string) ($r['post_date'] ?? '');
@@ -428,6 +436,7 @@ require __DIR__ . '/_topbar.php';
     <h2>Novo post</h2>
     <form method="post">
       <input type="hidden" name="action" value="create_post" />
+      <input type="hidden" name="place_event" value="<?= $selectedPlaceEvent ?>" />
       <div class="form-grid">
         <div><label class="lbl">Título</label><input name="title" required /></div>
         <div><label class="lbl">Data</label><input type="date" name="post_date" required /></div>

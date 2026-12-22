@@ -7,6 +7,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/link-common.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/discount-codes.php';
+require_once __DIR__ . '/event-display.php';
 
 /**
  * @return array{ok:bool, error?:string, ticket_id?:string, already?:bool}
@@ -63,7 +64,8 @@ function link_confirm_registration(string $registrationId): array
         return ['ok' => false, 'error' => 'Não foi encontrado evento na base principal para o slug ' . $slug . '. Cria/activa o evento em Admin → Eventos.'];
     }
 
-    $evStmt = db()->prepare('SELECT id, title, date, capacity FROM events WHERE id = ?');
+    edv_events_ensure_edition_columns(db());
+    $evStmt = db()->prepare('SELECT id, title, date, capacity, team_count FROM events WHERE id = ?');
     $evStmt->execute([$eventId]);
     $event = $evStmt->fetch(PDO::FETCH_ASSOC);
     if (!$event) {
@@ -80,11 +82,8 @@ function link_confirm_registration(string $registrationId): array
 
     $cap = (int) ($event['capacity'] ?? 0);
     if ($cap > 0) {
-        $sold = db()->prepare(
-            'SELECT COUNT(*) FROM tickets WHERE event_id = ? AND payment_status IN (\'paid\', \'free\')'
-        );
-        $sold->execute([$eventId]);
-        if ((int) $sold->fetchColumn() >= $cap) {
+        // bilhetes + equipa que vai sempre (team_count)
+        if (edv_event_occupied(db(), $event) >= $cap) {
             return ['ok' => false, 'error' => 'Capacidade do evento esgotada.'];
         }
     }

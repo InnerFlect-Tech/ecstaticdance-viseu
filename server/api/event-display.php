@@ -22,6 +22,7 @@ const EDV_EVENT_DISPLAY_COLUMNS = [
 function edv_events_ensure_display_columns(PDO $pdo): void
 {
     $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    edv_events_ensure_edition_columns($pdo);
 
     if ($driver === 'sqlite') {
         $cols = $pdo->query('PRAGMA table_info(events)')->fetchAll(PDO::FETCH_ASSOC);
@@ -81,48 +82,97 @@ function edv_events_ensure_display_columns(PDO $pdo): void
     }
 }
 
+/**
+ * Colunas da edição (Fase 1): equipa que vai sempre (conta como presença, sem bilhete)
+ * e lugares de jantar. Nulas em edições antigas → usar os helpers abaixo.
+ */
+function edv_events_ensure_edition_columns(PDO $pdo): void
+{
+    static $done = [];
+    $key = spl_object_id($pdo);
+    if (isset($done[$key])) {
+        return;
+    }
+    $done[$key] = true;
+
+    $cols = ['team_count', 'dinner_capacity'];
+    $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+
+    if ($driver === 'sqlite') {
+        $names = array_column($pdo->query('PRAGMA table_info(events)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+        foreach ($cols as $col) {
+            if (!in_array($col, $names, true)) {
+                $pdo->exec('ALTER TABLE events ADD COLUMN ' . $col . ' INTEGER NULL');
+            }
+        }
+        return;
+    }
+    if ($driver === 'pgsql') {
+        foreach ($cols as $col) {
+            $pdo->exec('ALTER TABLE events ADD COLUMN IF NOT EXISTS ' . $col . ' INTEGER NULL');
+        }
+        return;
+    }
+    if ($driver === 'mysql') {
+        foreach ($cols as $col) {
+            try {
+                $chk = $pdo->query(
+                    "SELECT 1 FROM information_schema.COLUMNS
+                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'events' AND COLUMN_NAME = " . $pdo->quote($col)
+                );
+                if ($chk && $chk->fetchColumn()) {
+                    continue;
+                }
+                $pdo->exec('ALTER TABLE `events` ADD COLUMN `' . $col . '` INT NULL DEFAULT NULL');
+            } catch (PDOException) {
+                // coluna já existe
+            }
+        }
+    }
+}
+
+const EDV_DEFAULT_DINNER_CAPACITY = 40;
+const EDV_DEFAULT_TEAM_COUNT = 8;
+
+/** Equipa que vai sempre: conta como presença mas não tem bilhete. Null (edições antigas) = 0. */
+function edv_event_team_count(array $event): int
+{
+    $v = $event['team_count'] ?? null;
+    return ($v === null || $v === '') ? 0 : max(0, (int) $v);
+}
+
+function edv_event_dinner_capacity(array $event): int
+{
+    $v = $event['dinner_capacity'] ?? null;
+    return ($v === null || $v === '') ? EDV_DEFAULT_DINNER_CAPACITY : max(0, (int) $v);
+}
+
+/** Bilhetes pagos/gratuitos + equipa — o que conta contra events.capacity. */
+function edv_event_occupied(PDO $pdo, array $event): int
+{
+    $st = $pdo->prepare(
+        "SELECT COUNT(*) FROM tickets WHERE event_id = ? AND payment_status IN ('paid', 'free')"
+    );
+    $st->execute([(int) ($event['id'] ?? 0)]);
+    return (int) $st->fetchColumn() + edv_event_team_count($event);
+}
+
+/** Slug /links do evento activo para venda (próximo), ou null. */
+function edv_active_event_slug(PDO $pdo): ?string
+{
+    $today = function_exists('db_today_string') ? db_today_string() : date('Y-m-d');
+    $st = $pdo->prepare('SELECT date FROM events WHERE is_active = 1 AND date >= ? ORDER BY date ASC LIMIT 1');
+    $st->execute([$today]);
+    $d = $st->fetchColumn();
+    if ($d === false || $d === null || $d === '') {
+        $d = $pdo->query('SELECT date FROM events WHERE is_active = 1 ORDER BY date DESC LIMIT 1')->fetchColumn();
+    }
+    return ($d !== false && $d !== null && $d !== '') ? edv_event_slug_from_date(substr((string) $d, 0, 10)) : null;
+}
+
 function edv_event_slug_from_date(string $date): string
 {
     return 'edv-' . $date;
-}
-
-/**
- * Ativação one-shot da edição #02 (27 jun 2026): preço mínimo correto + programa.
- * Só corre enquanto a linha estiver por preencher (description vazia) — depois a
- * condição deixa de coincidir, por isso é idempotente e não sobrepõe edições
- * feitas no /admin → Eventos.
- */
-function edv_event_apply_02_activation(PDO $pdo): void
-{
-    // O campo description alimenta a tagline do heading no /links — manter curto.
-    // O programa detalhado vive no line-up + no dropdown "Ver programa completo".
-    $tagline = 'Uma jornada livre ao som da música — presença plena, em comunidade.';
-    $longTagline = 'Uma tarde de dança consciente: abertura em círculo e cerimónia de cacau com Alessia, '
-        . 'uma jornada musical de 3h com o DJ Bernardo B-File, e um espaço de integração com Rodrigo no final. '
-        . 'Portas às 15:30 · dança das 16:00 às 19:00 · descalços, sóbrios, presentes.';
-    try {
-        // Ativação inicial (linha ainda por preencher).
-        $pdo->prepare(
-            "UPDATE events
-             SET min_price = 30,
-                 early_bird_min_eur = 25,
-                 early_bird_until = '2026-06-13',
-                 returning_min_eur = 20,
-                 location = 'Nua e Crua, Viseu',
-                 description = ?,
-                 warmup_name = 'Alessia',
-                 integration_name = 'Rodrigo'
-             WHERE date = '2026-06-27'
-               AND (description IS NULL OR description = '')"
-        )->execute([$tagline]);
-
-        // Corrige (one-shot) a descrição longa que ficou no masthead num deploy anterior.
-        $pdo->prepare(
-            "UPDATE events SET description = ? WHERE date = '2026-06-27' AND description = ?"
-        )->execute([$tagline, $longTagline]);
-    } catch (PDOException) {
-        // diferenças de colunas por driver — ignora
-    }
 }
 
 function edv_event_time_hm(?string $time): ?string

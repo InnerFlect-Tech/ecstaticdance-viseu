@@ -15,7 +15,8 @@ import {
   setEventPricingFromEvent,
 } from './pricing.js'
 
-const DEFAULT_EVENT_SLUG = 'edv-2026-06-27'
+// Vazio: o servidor usa o evento activo (save-link-booking.php). Nunca fixar uma data aqui.
+const DEFAULT_EVENT_SLUG = ''
 const INFO_EMAIL = 'info@ecstaticdanceviseu.pt'
 /** Extra fixo: jantar no local (reserva manual em bilhetes.html) */
 const DINNER_EUR = 12

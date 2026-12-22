@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../api/attendance.php';
+require_once __DIR__ . '/../api/event-display.php';
 require_admin_session();
 
 function ev_h(string $value): string {
@@ -22,6 +23,7 @@ function ev_cut(string $value, int $max): string {
 
 $pdo = db();
 edv_attendance_ensure_schema($pdo);
+edv_events_ensure_display_columns($pdo);
 $flash = '';
 $selectedEventId = (int)($_REQUEST['event_id'] ?? 0);
 
@@ -39,6 +41,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $location = trim((string)($_POST['location'] ?? ''));
         $type = (string)($_POST['type'] ?? 'paid');
         $capacity = max(0, (int)($_POST['capacity'] ?? 0));
+        $teamCountRaw = trim((string)($_POST['team_count'] ?? ''));
+        $teamCount = $teamCountRaw === '' ? null : max(0, (int)$teamCountRaw);
+        $dinnerCapRaw = trim((string)($_POST['dinner_capacity'] ?? ''));
+        $dinnerCap = $dinnerCapRaw === '' ? null : max(0, (int)$dinnerCapRaw);
         $minPrice = max(0.0, (float)($_POST['min_price'] ?? 0));
         $returningMinRaw = trim((string)($_POST['returning_min_eur'] ?? ''));
         $returningMin = $returningMinRaw === '' ? null : max(0.0, (float)$returningMinRaw);
@@ -72,6 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      early_bird_min_eur = ?, early_bird_until = ?,
                      dj_name = ?, dj_instagram = ?, warmup_name = ?, warmup_instagram = ?,
                      integration_name = ?, integration_instagram = ?,
+                     team_count = ?, dinner_capacity = ?,
                      is_active = ?
                  WHERE id = ?"
             );
@@ -100,6 +107,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $warmupInstagram !== '' ? ev_cut(ltrim($warmupInstagram, '@'), 64) : null,
                 $integrationName !== '' ? ev_cut($integrationName, 255) : null,
                 $integrationInstagram !== '' ? ev_cut(ltrim($integrationInstagram, '@'), 64) : null,
+                $teamCount,
+                $dinnerCap,
                 $isActive,
                 $eventId,
             ]);
@@ -203,7 +212,7 @@ require __DIR__ . '/_topbar.php';
 <main class="main">
   <div class="head">
     <h1>Gestão de eventos</h1>
-    <p>Aqui defines capacidade, localização, horários, tipo e restantes detalhes do evento.</p>
+    <p>Aqui defines capacidade, localização, horários, tipo e restantes detalhes do evento. Para lançar o mês seguinte usa <a href="/admin/edicao-nova.php" style="color:#D4A85A">Nova edição</a> (cria o evento e o calendário de tarefas).</p>
   </div>
 
   <?php if ($flash !== ''): ?>
@@ -326,6 +335,14 @@ require __DIR__ . '/_topbar.php';
               <label>Capacidade</label>
               <input type="number" min="0" name="capacity" value="<?= (int)$selected['capacity'] ?>" />
             </div>
+            <div class="field">
+              <label>Equipa (conta como presença)</label>
+              <input type="number" min="0" name="team_count" value="<?= ($selected['team_count'] ?? null) !== null ? (int)$selected['team_count'] : '' ?>" placeholder="0" />
+            </div>
+            <div class="field">
+              <label>Lugares de jantar</label>
+              <input type="number" min="0" name="dinner_capacity" value="<?= ($selected['dinner_capacity'] ?? null) !== null ? (int)$selected['dinner_capacity'] : '' ?>" placeholder="<?= EDV_DEFAULT_DINNER_CAPACITY ?>" />
+            </div>
           </div>
 
           <div class="form-grid cols2" style="margin-top:.62rem;">
@@ -404,7 +421,7 @@ require __DIR__ . '/_topbar.php';
             <button class="btn" type="submit">Guardar alterações</button>
           </div>
         </form>
-        <p class="help">A capacidade usada nos painéis e no checkout vem de <code>events.capacity</code>. Esta página grava diretamente nessa tabela.</p>
+        <p class="help">A capacidade usada nos painéis e no checkout vem de <code>events.capacity</code>. A <strong>equipa</strong> conta como presença sem bilhete: o checkout fecha quando bilhetes + equipa chegam à capacidade. Jantar vazio = <?= EDV_DEFAULT_DINNER_CAPACITY ?> lugares.</p>
         <p class="help" style="margin-top:.45rem"><strong>Preço standard</strong> é o preço mínimo após o early bird. <strong>Early bird</strong> aplica-se até ao fim do dia indicado (hora de Lisboa). Deixa a data vazia para desactivar early bird.</p>
         <p class="help" style="margin-top:.45rem">Quem fez check-in numa edição anterior (lista em <a href="/admin/attendance.php" style="color:#D4A85A">Presenças</a>) paga o preço mínimo de <strong>regresso</strong> ao usar o mesmo email. Vazio = 15€.</p>
         <p class="help" style="margin-top:.45rem">Horários vazios (dança, integração) usam valores por defeito a partir do warm-up e do fim do evento. A página <code>/links</code> lê estes campos do evento <strong>activo para venda</strong>.</p>

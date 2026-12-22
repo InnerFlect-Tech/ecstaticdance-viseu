@@ -21,10 +21,23 @@ $events = $eventsStmt->fetchAll();
 
 $selectedEvent = (int) ($_GET['event_id'] ?? 0);
 if ($selectedEvent <= 0 && !empty($events)) {
+    // Por defeito: a próxima edição activa (hoje ou depois, a mais próxima). Com duas activas
+    // (a deste mês ainda à venda + a do mês seguinte), na noite do evento abre a de hoje.
+    $todayScan = db_today_string();
+    $bestDate = null;
     foreach ($events as $ev) {
-        if ((int) $ev['is_active'] === 1) {
+        $d = (string) $ev['date'];
+        if ((int) $ev['is_active'] === 1 && $d >= $todayScan && ($bestDate === null || $d < $bestDate)) {
             $selectedEvent = (int) $ev['id'];
-            break;
+            $bestDate = $d;
+        }
+    }
+    if ($selectedEvent <= 0) {
+        foreach ($events as $ev) {
+            if ((int) $ev['is_active'] === 1) {
+                $selectedEvent = (int) $ev['id'];
+                break;
+            }
         }
     }
     if ($selectedEvent <= 0) {

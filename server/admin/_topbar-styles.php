@@ -22,6 +22,8 @@ declare(strict_types=1);
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+  }
+  .admin-nav {
     position: sticky;
     top: 0;
     z-index: 40;
@@ -44,6 +46,7 @@ declare(strict_types=1);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+    text-decoration: none;
   }
 
   /* Desktop inline nav (hidden on mobile — replaced by bottom tabs) */
@@ -166,22 +169,77 @@ declare(strict_types=1);
     .tb-scan-nav { padding: 0 0.65rem; min-width: 36px; }
   }
 
-  /* Mobile: barra inferior visível — sem Scan nem Sair no topo (ficam na bottom bar) */
+  /* Mobile: Scan fica na barra inferior */
   @media (max-width: 767px) {
-    .topbar-nav .tb-scan-nav {
-      display: none !important;
-    }
-    .topbar-ctx .tb-logout {
+    .topbar-ctx .tb-scan-nav {
       display: none !important;
     }
   }
 
-  /* Sair no topo: só em desktop (em mobile usa-se a bottom tab) */
-  .tb-logout-label { display: none; }
+  /* ── Definições (Exportar · Importar · Sair) — menu simples ── */
+  .tb-settings { position: relative; }
+  .tb-settings > summary { list-style: none; }
+  .tb-settings > summary::-webkit-details-marker { display: none; }
+  .tb-settings-label { display: none; }
   @media (min-width: 768px) {
-    .tb-logout-label { display: inline; }
-    .tb-icon-btn.tb-logout { width: auto; padding: 0 0.8rem; }
+    .tb-settings-label { display: inline; }
+    .tb-settings > summary.tb-icon-btn { width: auto; padding: 0 0.8rem; }
   }
+  .tb-settings[open] > summary,
+  .tb-settings.is-active > summary { color: var(--gold-l); border-color: rgba(184,146,74,0.28); }
+  .tb-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 200px;
+    background: var(--dark-m);
+    border: 1px solid rgba(245,239,230,0.12);
+    border-radius: 10px;
+    padding: 0.35rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    z-index: 60;
+  }
+  .tb-menu a {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: 7px;
+    color: rgba(245,239,230,0.78);
+    text-decoration: none;
+    font-size: 0.8rem;
+  }
+  .tb-menu a:hover { background: rgba(245,239,230,0.06); color: var(--bone); }
+  .tb-menu svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* ── Segunda linha: páginas da área activa (texto, sem caixas) ── */
+  .subnav {
+    display: flex;
+    gap: 1.4rem;
+    padding: 0 1rem;
+    background: var(--dark-m);
+    border-bottom: 1px solid rgba(245,239,230,.07);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .subnav::-webkit-scrollbar { display: none; }
+  @media (min-width: 768px) {
+    .subnav { justify-content: center; padding: 0 1.5rem; }
+  }
+  .subnav-link {
+    flex-shrink: 0;
+    padding: 0.6rem 0 0.55rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(245,239,230,0.5);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .subnav-link:hover { color: var(--bone); }
+  .subnav-link.is-active { color: var(--gold-l); border-bottom-color: var(--gold-l); }
 
   /* ─────────────────────────────────────────────
      BOTTOM TAB BAR — mobile primary navigation

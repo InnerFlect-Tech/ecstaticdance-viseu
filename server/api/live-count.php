@@ -3,7 +3,8 @@
    live-count.php — Contagem pública da próxima edição
    GET /api/live-count.php
    Devolve só números e dados públicos do evento. Sem dados pessoais.
-   going  = bilhetes pagos ou gratuitos
+   going  = bilhetes pagos ou gratuitos + equipa (events.team_count)
+   dinner_capacity = lugares de jantar (events.dinner_capacity, 40 por defeito)
    dinner = inscrições /links confirmadas com jantar (total > bilhete)
    ============================================================ */
 
@@ -69,6 +70,7 @@ json_ok([
         'min_price'  => isset($ev['min_price']) ? (float) $ev['min_price'] : null,
     ],
     'capacity' => (int) ($ev['capacity'] ?? 0),
-    'going'    => (int) ($ev['tickets_sold'] ?? 0),
+    'going'    => (int) ($ev['tickets_sold'] ?? 0) + edv_event_team_count($row),
     'dinner'   => $dinner,
+    'dinner_capacity' => edv_event_dinner_capacity($row),
 ]);

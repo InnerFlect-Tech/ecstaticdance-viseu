@@ -29,8 +29,22 @@ $dinner_note   = link_sanitise((string)($body['dinner_note'] ?? ''), 64);
 $payment_method = link_sanitise((string)($body['payment_method'] ?? ''), 20);
 $heard_from    = link_sanitise((string)($body['heard_from'] ?? ''), 32);
 $heard_other   = link_sanitise((string)($body['heard_other'] ?? ''), 255);
-$event_slug    = link_sanitise((string)($body['event_slug'] ?? 'edv-2026-06-27'), 64);
+$event_slug    = link_sanitise((string)($body['event_slug'] ?? ''), 64);
 $promo_code    = edv_normalize_promo_code((string)($body['promo_code'] ?? ''));
+
+if (!preg_match('/^edv-\d{4}-\d{2}-\d{2}$/', $event_slug)) {
+    // Sem slug válido do cliente: usar sempre o evento activo (nunca uma data fixa).
+    require_once __DIR__ . '/helpers.php';
+    require_once __DIR__ . '/event-display.php';
+    try {
+        $event_slug = edv_active_event_slug(db()) ?? '';
+    } catch (Throwable) {
+        $event_slug = '';
+    }
+    if ($event_slug === '') {
+        link_json_err('Não há evento activo para reservas.', 409);
+    }
+}
 
 $allowed_m = ['mbway', 'transfer', 'revolut'];
 $allowed_h = ['instagram', 'facebook', 'friends', 'mailing', 'whatsapp', 'telegram', 'other'];

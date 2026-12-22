@@ -17,7 +17,34 @@ edv_campaign_seed_from_meeting($pdo);
 
 $flash = '';
 $flashKind = 'ok';
+if (!empty($_SESSION['edv_flash'])) {
+    $flash = (string) $_SESSION['edv_flash'];
+    unset($_SESSION['edv_flash']);
+}
 $editId = (int) ($_REQUEST['edit_id'] ?? 0);
+
+// Filtro por edição: por defeito a edição activa; «all» = todas; «none» = sem edição.
+$activeEvent = edv_campaign_active_event($pdo);
+$edRaw = (string) ($_REQUEST['ed'] ?? '');
+if ($edRaw === 'all' || $edRaw === 'none') {
+    $edFilter = $edRaw;
+} elseif (ctype_digit($edRaw) && (int) $edRaw > 0) {
+    $edFilter = (string) (int) $edRaw;
+} else {
+    $edFilter = $activeEvent !== null ? (string) (int) $activeEvent['id'] : 'all';
+}
+// Vista por defeito (sem ?ed=): a edição em curso + tarefas por fazer ainda sem edição,
+// para nada do que o digest WhatsApp lista como atrasado ficar escondido.
+$edDefaultView = $edRaw === '' && $edFilter !== 'all';
+$edEvents = $pdo->query('SELECT id, title, date, is_active FROM events ORDER BY date DESC, id DESC LIMIT 30')->fetchAll(PDO::FETCH_ASSOC) ?: [];
+$edCurrent = null;
+foreach ($edEvents as $ev) {
+    if ((string) (int) $ev['id'] === $edFilter) {
+        $edCurrent = $ev;
+        break;
+    }
+}
+$edQuery = 'ed=' . rawurlencode($edFilter) . '&';
 
 function tasks_collect(): array
 {
@@ -42,6 +69,8 @@ function tasks_collect(): array
         'phase' => $phaseRaw !== '' ? (int) $phaseRaw : null,
         'channel' => ($c = trim((string) ($_POST['channel'] ?? ''))) !== '' ? $c : null,
         'details' => ($d = trim((string) ($_POST['details'] ?? ''))) !== '' ? $d : null,
+        'event_id' => ($e = (int) ($_POST['event_id'] ?? 0)) > 0 ? $e : null,
+        'event_id_sent' => isset($_POST['event_id']),
     ];
 }
 
@@ -60,6 +89,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (int) ($_POST['id'] ?? 0);
         $d = tasks_collect();
         if ($id > 0 && $d['title'] !== '') {
+            if (!$d['event_id_sent']) {
+                unset($d['event_id']);
+            }
             edv_campaign_update($pdo, $id, $d);
             $flash = 'Tarefa atualizada.';
         }
@@ -98,7 +130,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$tasks = edv_campaign_all($pdo);
+$tasks = edv_campaign_list($pdo, $edFilter, $edDefaultView);
+$openUnassigned = edv_campaign_open_unassigned_count($pdo);
 $byArea = [];
 foreach (array_keys(EDV_CAMPAIGN_AREAS) as $a) {
     $byArea[$a] = [];
@@ -121,7 +154,7 @@ foreach ($tasks as $t) {
     }
 }
 
-[$calYear, $calMonth] = edv_campaign_calendar_ym((string) ($_GET['ym'] ?? ''));
+[$calYear, $calMonth] = edv_campaign_calendar_ym((string) ($_GET['ym'] ?? ''), $edCurrent !== null ? (string) $edCurrent['date'] : null);
 $calByDate = [];
 foreach ($tasks as $t) {
     $d = (string) ($t['due_date'] ?? '');
@@ -198,6 +231,12 @@ foreach ($tasks as $t) {
     .stat { background: var(--dark-l); border: 1px solid rgba(245,239,230,.08); border-radius: 9px; padding: .55rem .8rem; font-size: .8rem; }
     .stat strong { font-size: 1.05rem; font-weight: 500; }
     .sent { color:#6be39a; font-size:.68rem; }
+    .ed-filter { display:flex; flex-wrap:wrap; gap:.35rem .9rem; align-items:center; margin:-.2rem 0 1rem; font-size:.78rem; }
+    .ed-filter a { color:rgba(245,239,230,.55); text-decoration:none; padding:.2rem 0; border-bottom:1px solid transparent; }
+    .ed-filter a:hover { color:var(--bone); }
+    .ed-filter a.is-on { color:var(--gold); border-bottom-color:rgba(212,168,90,.6); }
+    .ed-filter .ed-pick select { width:auto; padding:.25rem .45rem; font-size:.74rem; }
+    .ed-filter .ed-new { margin-left:auto; color:var(--gold); }
   </style>
 </head>
 <body class="has-bottom-tabs">
@@ -208,8 +247,26 @@ require __DIR__ . '/_topbar.php';
 <main class="main">
   <div class="head">
     <h1>Tarefas da campanha</h1>
-    <p>Logística · Parcerias · Promoção · Produção — tarefas da edição #02 (27 jun). Envia qualquer tarefa para o grupo WhatsApp da equipa.</p>
+    <p>Logística · Parcerias · Promoção · Produção<?= $edCurrent !== null ? ' — ' . tasks_h((string) $edCurrent['title']) . ' (' . tasks_h(date('d/m/Y', strtotime((string) $edCurrent['date']))) . ')' : '' ?>. Envia qualquer tarefa para o grupo WhatsApp da equipa.</p>
   </div>
+
+  <nav class="ed-filter" aria-label="Filtrar por edição">
+    <?php foreach ($edEvents as $ev): ?>
+      <?php if ((int) $ev['is_active'] !== 1 && (string) (int) $ev['id'] !== $edFilter) { continue; } ?>
+      <a href="/admin/tasks.php?ed=<?= (int) $ev['id'] ?>" class="<?= (string) (int) $ev['id'] === $edFilter ? 'is-on' : '' ?>"><?= tasks_h((string) $ev['title']) ?><?= (int) $ev['is_active'] === 1 ? ' · activa' : '' ?></a>
+    <?php endforeach; ?>
+    <a href="/admin/tasks.php?ed=all" class="<?= $edFilter === 'all' ? 'is-on' : '' ?>">Todas</a>
+    <a href="/admin/tasks.php?ed=none" class="<?= $edFilter === 'none' ? 'is-on' : '' ?>">Sem edição<?= $openUnassigned > 0 ? ' · ' . $openUnassigned . ' por fazer' : '' ?></a>
+    <form method="get" class="ed-pick">
+      <select name="ed" onchange="this.form.submit()" aria-label="Outra edição">
+        <option value="">Outra edição…</option>
+        <?php foreach ($edEvents as $ev): ?>
+          <option value="<?= (int) $ev['id'] ?>"><?= tasks_h((string) $ev['title']) ?> — <?= tasks_h((string) $ev['date']) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </form>
+    <a href="/admin/edicao-nova.php" class="ed-new">+ Nova edição</a>
+  </nav>
 
   <?php if ($flash !== ''): ?>
     <div class="flash <?= $flashKind === 'bad' ? 'bad' : '' ?>"><?= tasks_h($flash) ?></div>
@@ -225,13 +282,14 @@ require __DIR__ . '/_topbar.php';
     <div class="stat"><strong><?= $counts['done'] ?></strong> feito</div>
   </div>
 
-  <?= edv_campaign_month_calendar($calByDate, $calYear, $calMonth) ?>
+  <?= edv_campaign_month_calendar($calByDate, $calYear, $calMonth, $edQuery) ?>
 
   <div class="panel">
     <h2><?= $editTask ? 'Editar tarefa' : 'Nova tarefa' ?></h2>
     <form method="post">
       <input type="hidden" name="action" value="<?= $editTask ? 'update' : 'create' ?>" />
       <?php if ($editTask): ?><input type="hidden" name="id" value="<?= (int) $editTask['id'] ?>" /><?php endif; ?>
+      <input type="hidden" name="ed" value="<?= tasks_h($edFilter) ?>" />
       <div class="form-grid">
         <div>
           <label class="lbl">Título</label>
@@ -273,6 +331,16 @@ require __DIR__ . '/_topbar.php';
           <label class="lbl">Canal / plataforma</label>
           <input name="channel" value="<?= $editTask ? tasks_h((string) ($editTask['channel'] ?? '')) : '' ?>" />
         </div>
+        <div>
+          <label class="lbl">Edição</label>
+          <?php $formEventId = $editTask ? (int) ($editTask['event_id'] ?? 0) : ($edCurrent !== null ? (int) $edCurrent['id'] : 0); ?>
+          <select name="event_id">
+            <option value="0">Sem edição</option>
+            <?php foreach ($edEvents as $ev): ?>
+              <option value="<?= (int) $ev['id'] ?>" <?= (int) $ev['id'] === $formEventId ? 'selected' : '' ?>><?= tasks_h((string) $ev['title']) ?> — <?= tasks_h(date('d/m/Y', strtotime((string) $ev['date']))) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
       </div>
       <div style="margin-top:.55rem;">
         <label class="lbl">Detalhes</label>
@@ -280,7 +348,7 @@ require __DIR__ . '/_topbar.php';
       </div>
       <div style="margin-top:.6rem; display:flex; gap:.4rem;">
         <button class="btn btn-gold" type="submit"><?= $editTask ? 'Guardar' : 'Adicionar' ?></button>
-        <?php if ($editTask): ?><a class="btn" href="/admin/tasks.php">Cancelar</a><?php endif; ?>
+        <?php if ($editTask): ?><a class="btn" href="/admin/tasks.php?ed=<?= tasks_h(rawurlencode($edFilter)) ?>">Cancelar</a><?php endif; ?>
       </div>
     </form>
   </div>
@@ -308,7 +376,7 @@ require __DIR__ . '/_topbar.php';
               <div class="t-actions">
                 <?php foreach (EDV_CAMPAIGN_STATUSES as $sk => $sv): ?>
                   <?php if ($sk !== $st): ?>
-                    <form method="post" class="inline-form">
+                    <form method="post" action="/admin/tasks.php?ed=<?= tasks_h(rawurlencode($edFilter)) ?>" class="inline-form">
                       <input type="hidden" name="action" value="set_status" />
                       <input type="hidden" name="id" value="<?= (int) $t['id'] ?>" />
                       <input type="hidden" name="status" value="<?= $sk ?>" />
@@ -316,15 +384,15 @@ require __DIR__ . '/_topbar.php';
                     </form>
                   <?php endif; ?>
                 <?php endforeach; ?>
-                <a class="btn" href="/admin/tasks.php?edit_id=<?= (int) $t['id'] ?>">Editar</a>
+                <a class="btn" href="/admin/tasks.php?ed=<?= tasks_h(rawurlencode($edFilter)) ?>&amp;edit_id=<?= (int) $t['id'] ?>">Editar</a>
                 <?php if ($waReady): ?>
-                  <form method="post" class="inline-form">
+                  <form method="post" action="/admin/tasks.php?ed=<?= tasks_h(rawurlencode($edFilter)) ?>" class="inline-form">
                     <input type="hidden" name="action" value="send_wa" />
                     <input type="hidden" name="id" value="<?= (int) $t['id'] ?>" />
                     <button class="btn btn-wa" type="submit">WhatsApp</button>
                   </form>
                 <?php endif; ?>
-                <form method="post" class="inline-form" onsubmit="return confirm('Apagar esta tarefa?');">
+                <form method="post" action="/admin/tasks.php?ed=<?= tasks_h(rawurlencode($edFilter)) ?>" class="inline-form" onsubmit="return confirm('Apagar esta tarefa?');">
                   <input type="hidden" name="action" value="delete" />
                   <input type="hidden" name="id" value="<?= (int) $t['id'] ?>" />
                   <button class="btn btn-danger" type="submit">Apagar</button>

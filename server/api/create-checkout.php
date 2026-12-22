@@ -8,6 +8,7 @@
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/attendance.php';
 require_once __DIR__ . '/discount-codes.php';
+require_once __DIR__ . '/event-display.php';
 
 cors();
 header('Cache-Control: no-store');
@@ -76,6 +77,8 @@ if ($amount < $min_allowed || $amount > 200) {
     json_err('Valor fora do intervalo permitido (€' . $min_allowed . '–€200).');
 }
 
+edv_events_ensure_edition_columns(db());
+
 // Verify event exists, is active and is paid type
 $stmt = db()->prepare(
     'SELECT * FROM events WHERE id = ? AND is_active = 1 AND type = \'paid\''
@@ -86,13 +89,8 @@ if (!$event) {
     json_err('Evento não encontrado ou não disponível para compra.');
 }
 
-// Check capacity
-$cap_stmt = db()->prepare(
-    'SELECT COUNT(*) FROM tickets
-     WHERE event_id = ? AND payment_status IN (\'paid\', \'free\')'
-);
-$cap_stmt->execute([$event_id]);
-$sold = (int)$cap_stmt->fetchColumn();
+// Check capacity (bilhetes + equipa que vai sempre)
+$sold = edv_event_occupied(db(), $event);
 if ((int)$event['capacity'] > 0 && $sold >= (int)$event['capacity']) {
     json_err('Lamentamos, este evento está esgotado.');
 }

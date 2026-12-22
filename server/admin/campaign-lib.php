@@ -23,6 +23,18 @@ const EDV_CAMPAIGN_STATUSES = [
     'done'  => 'Feito',
 ];
 
+/**
+ * As sementes antigas da edição #02 (jun 2026) só fazem sentido até esta data.
+ * Depois disso não semeiam nada numa base nova (os dados já existentes ficam intactos);
+ * cada edição nova gera o seu calendário com edv_campaign_generate_for_event().
+ */
+const EDV_CAMPAIGN_LEGACY_SEED_UNTIL = '2026-07-31';
+
+function edv_campaign_legacy_seed_allowed(): bool
+{
+    return date('Y-m-d') <= EDV_CAMPAIGN_LEGACY_SEED_UNTIL;
+}
+
 function edv_campaign_now_sql(): string
 {
     return date('Y-m-d H:i:s');
@@ -98,6 +110,156 @@ function edv_campaign_ensure_schema(PDO $pdo): void
         $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_area ON campaign_tasks (area)");
         $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_post_date ON campaign_tasks (post_date)");
     }
+    edv_campaign_ensure_event_column($pdo);
+}
+
+/**
+ * campaign_tasks.event_id (nullable): liga a tarefa a uma edição (events.id).
+ * Tarefas antigas ficam a NULL («Sem edição»).
+ */
+function edv_campaign_ensure_event_column(PDO $pdo): void
+{
+    static $done = [];
+    $key = spl_object_id($pdo);
+    if (isset($done[$key])) {
+        return;
+    }
+    $done[$key] = true;
+
+    $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    if ($driver === 'sqlite') {
+        $names = array_column($pdo->query('PRAGMA table_info(campaign_tasks)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+        if (!in_array('event_id', $names, true)) {
+            $pdo->exec('ALTER TABLE campaign_tasks ADD COLUMN event_id INTEGER NULL');
+        }
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_campaign_event ON campaign_tasks (event_id)');
+        return;
+    }
+    if ($driver === 'pgsql') {
+        $pdo->exec('ALTER TABLE campaign_tasks ADD COLUMN IF NOT EXISTS event_id BIGINT NULL');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_campaign_event ON campaign_tasks (event_id)');
+        return;
+    }
+    if ($driver === 'mysql') {
+        try {
+            $chk = $pdo->query(
+                "SELECT 1 FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'campaign_tasks' AND COLUMN_NAME = 'event_id'"
+            );
+            if (!($chk && $chk->fetchColumn())) {
+                $pdo->exec('ALTER TABLE `campaign_tasks` ADD COLUMN `event_id` BIGINT UNSIGNED NULL DEFAULT NULL, ADD KEY idx_event (event_id)');
+            }
+        } catch (PDOException) {
+            // coluna já existe
+        }
+    }
+}
+
+/**
+ * Calendário relativo de uma edição: [area, título, offset em dias, 'post'|'due', canal, fase].
+ * Títulos aceitam {warmup}, {dj}, {integration}, {dinner_capacity}, {date}.
+ *
+ * @return list<array{0:string,1:string,2:int,3:string,4:?string,5:?int}>
+ */
+function edv_campaign_edition_template(): array
+{
+    return [
+        // Promoção — posts (post_date; due_date = mesmo dia, para o digest WhatsApp)
+        ['promocao', 'Anúncio: data, local e reservas abertas', -28, 'post', 'Instagram/Facebook', 1],
+        ['promocao', 'O que é Ecstatic Dance (post educativo)', -24, 'post', 'Instagram/Facebook', 1],
+        ['promocao', 'Lineup: warm-up — {warmup}', -21, 'post', 'Instagram/Facebook', 2],
+        ['promocao', 'Lineup: DJ — {dj}', -19, 'post', 'Instagram/Facebook', 2],
+        ['promocao', 'Lineup: integração — {integration}', -17, 'post', 'Instagram/Facebook', 2],
+        ['promocao', 'Fim do early bird', -14, 'post', 'Instagram/Facebook', 3],
+        ['promocao', 'Falta uma semana', -7, 'post', 'Todos os canais', 3],
+        ['promocao', 'Logística prática: local, horário, o que trazer', -5, 'post', 'Instagram/Facebook', 3],
+        ['promocao', 'Faltam 3 dias + mensagem à comunidade', -3, 'post', 'WhatsApp', 4],
+        ['promocao', 'Amanhã — últimos lugares', -1, 'post', 'IG stories + WhatsApp', 4],
+        ['promocao', 'É hoje — story de boas-vindas', 0, 'post', 'Instagram stories', 4],
+        ['promocao', 'Obrigado + fotos + teaser da próxima', 1, 'post', 'Instagram/Facebook', 4],
+        // Produção / logística / parcerias — tarefas (due_date)
+        ['producao', 'Confirmar espaço e data', -30, 'due', null, null],
+        ['parcerias', 'Confirmar lineup (3 pessoas) e pedir bios/fotos', -28, 'due', null, null],
+        ['promocao', 'Enviar códigos de desconto à comunidade', -21, 'due', 'Email', null],
+        ['logistica', 'Confirmar jantares com a cozinha (máx. {dinner_capacity})', -10, 'due', null, null],
+        ['parcerias', 'Briefing com facilitadores e equipa', -3, 'due', null, null],
+        ['logistica', 'Preparar sala: som, chá e água, espaço de descanso', -1, 'due', null, null],
+        ['producao', 'Fechar contas da edição (Custos → repartição)', 3, 'due', null, null],
+        ['producao', 'Balanço da edição e marcar a data da próxima', 7, 'due', null, null],
+    ];
+}
+
+/**
+ * Gera as tarefas de campanha de uma edição a partir da data do evento.
+ * Idempotente: se já existem tarefas com source='edition:<id>', não faz nada.
+ *
+ * $lineup: warmup, dj, integration (nomes), dinner_capacity (int), early_bird_until (Y-m-d).
+ *
+ * @return int nº de tarefas inseridas
+ */
+function edv_campaign_generate_for_event(PDO $pdo, int $eventId, string $eventDate, array $lineup = []): int
+{
+    if ($eventId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $eventDate)) {
+        throw new InvalidArgumentException('Evento ou data inválidos.');
+    }
+    // DDL (CREATE/ALTER) faz commit implícito em MySQL: nunca dentro da transacção do chamador.
+    if (!$pdo->inTransaction()) {
+        edv_campaign_ensure_schema($pdo);
+    }
+
+    $source = 'edition:' . $eventId;
+    $chk = $pdo->prepare('SELECT COUNT(*) FROM campaign_tasks WHERE source = ?');
+    $chk->execute([$source]);
+    if ((int) $chk->fetchColumn() > 0) {
+        return 0;
+    }
+
+    $name = static function ($v): string {
+        $v = trim((string) ($v ?? ''));
+        return $v !== '' ? $v : 'a anunciar';
+    };
+    $vars = [
+        '{warmup}' => $name($lineup['warmup'] ?? null),
+        '{dj}' => $name($lineup['dj'] ?? null),
+        '{integration}' => $name($lineup['integration'] ?? null),
+        '{dinner_capacity}' => (string) max(0, (int) ($lineup['dinner_capacity'] ?? 40)),
+        '{date}' => $eventDate,
+    ];
+    $ebUntil = trim((string) ($lineup['early_bird_until'] ?? ''));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $ebUntil) || $ebUntil >= $eventDate) {
+        $ebUntil = '';
+    }
+
+    $base = new DateTimeImmutable($eventDate . ' 12:00:00');
+    $ins = $pdo->prepare(
+        'INSERT INTO campaign_tasks
+         (area, title, owner, status, due_date, post_date, phase, channel, details, source, event_id, sort_order, created_at, updated_at)
+         VALUES (?, ?, NULL, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)'
+    );
+    $now = edv_campaign_now_sql();
+    $n = 0;
+    foreach (edv_campaign_edition_template() as $i => [$area, $title, $offset, $kind, $channel, $phase]) {
+        $date = $base->modify(($offset >= 0 ? '+' : '') . $offset . ' days')->format('Y-m-d');
+        if ($title === 'Fim do early bird' && $ebUntil !== '') {
+            $date = $ebUntil;
+        }
+        $ins->execute([
+            $area,
+            mb_substr(strtr($title, $vars), 0, 255),
+            'todo',
+            $date,
+            $kind === 'post' ? $date : null,
+            $phase,
+            $channel,
+            $source,
+            $eventId,
+            1000 + $i,
+            $now,
+            $now,
+        ]);
+        $n++;
+    }
+    return $n;
 }
 
 function edv_campaign_area_label(string $area): string
@@ -113,6 +275,9 @@ function edv_campaign_status_label(string $status): string
 /** Seed tasks + promotion phases from the 27-Jun planning meeting (idempotent). */
 function edv_campaign_seed_from_meeting(PDO $pdo): void
 {
+    if (!edv_campaign_legacy_seed_allowed()) {
+        return;
+    }
     $count = (int) $pdo->query("SELECT COUNT(*) FROM campaign_tasks WHERE source = 'meeting'")->fetchColumn();
     if ($count > 0) {
         return;
@@ -175,6 +340,9 @@ function edv_campaign_seed_from_meeting(PDO $pdo): void
  */
 function edv_campaign_seed_promo_schedule(PDO $pdo): void
 {
+    if (!edv_campaign_legacy_seed_allowed()) {
+        return;
+    }
     $count = (int) $pdo->query("SELECT COUNT(*) FROM campaign_tasks WHERE source = 'promo_jun26'")->fetchColumn();
     if ($count > 0) {
         return;
@@ -249,6 +417,9 @@ function edv_campaign_prune_cut_promo_posts(PDO $pdo): void
  */
 function edv_campaign_ensure_extra_tasks(PDO $pdo): void
 {
+    if (!edv_campaign_legacy_seed_allowed()) {
+        return;
+    }
     // [area, title, owner, status, due_date, post_date, phase, channel, details]
     $tasks = [
         ['producao', 'Daniel — atualizar página de vendas: preço correto + programa', 'Daniel', 'todo', '2026-06-17', null, null, '/links', 'Pôr o /links com o preço correto (mín. 30€, regresso 20€) e o programa disponível. Via /admin → Eventos ou UPDATE na BD de produção.'],
@@ -285,16 +456,65 @@ function edv_campaign_all(PDO $pdo): array
 
 function edv_campaign_create(PDO $pdo, array $d): void
 {
+    edv_campaign_ensure_event_column($pdo);
     $now = edv_campaign_now_sql();
+    $eventId = isset($d['event_id']) && (int) $d['event_id'] > 0 ? (int) $d['event_id'] : null;
     $stmt = $pdo->prepare(
-        'INSERT INTO campaign_tasks (area, title, owner, status, due_date, post_date, phase, channel, details, source, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO campaign_tasks (area, title, owner, status, due_date, post_date, phase, channel, details, source, event_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
     $stmt->execute([
         $d['area'], mb_substr($d['title'], 0, 255), $d['owner'], $d['status'],
         $d['due_date'], $d['post_date'], $d['phase'], $d['channel'], $d['details'],
-        'manual', $now, $now,
+        'manual', $eventId, $now, $now,
     ]);
+}
+
+/**
+ * Edição em curso: a próxima activa (date >= hoje, a mais próxima), como get-events / live-count.
+ * Sem nenhuma futura, a activa mais recente; sem activas, null.
+ *
+ * @return array<string,mixed>|null
+ */
+function edv_campaign_active_event(PDO $pdo): ?array
+{
+    $st = $pdo->prepare('SELECT id, title, date FROM events WHERE is_active = 1 AND date >= ? ORDER BY date ASC, id ASC LIMIT 1');
+    $st->execute([db_today_string()]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    if (!is_array($row)) {
+        $row = $pdo->query('SELECT id, title, date FROM events WHERE is_active = 1 ORDER BY date DESC, id DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    }
+    return is_array($row) ? $row : null;
+}
+
+/** Nº de tarefas por fazer sem edição (event_id NULL). */
+function edv_campaign_open_unassigned_count(PDO $pdo): int
+{
+    edv_campaign_ensure_event_column($pdo);
+    return (int) $pdo->query("SELECT COUNT(*) FROM campaign_tasks WHERE event_id IS NULL AND status <> 'done'")->fetchColumn();
+}
+
+/**
+ * Tarefas filtradas por edição: 'all' | 'none' (sem edição) | id numérico.
+ *
+ * @return array<int,array<string,mixed>>
+ */
+function edv_campaign_list(PDO $pdo, string $filter, bool $withOpenUnassigned = false): array
+{
+    edv_campaign_ensure_event_column($pdo);
+    $order = ' ORDER BY CASE status WHEN \'done\' THEN 2 ELSE 1 END, sort_order ASC, id ASC';
+    if ($filter === 'all') {
+        return edv_campaign_all($pdo);
+    }
+    if ($filter === 'none') {
+        return $pdo->query('SELECT * FROM campaign_tasks WHERE event_id IS NULL' . $order)->fetchAll();
+    }
+    $where = $withOpenUnassigned
+        ? "WHERE event_id = ? OR (event_id IS NULL AND status <> 'done')"
+        : 'WHERE event_id = ?';
+    $st = $pdo->prepare('SELECT * FROM campaign_tasks ' . $where . $order);
+    $st->execute([(int) $filter]);
+    return $st->fetchAll();
 }
 
 function edv_campaign_update(PDO $pdo, int $id, array $d): void
@@ -307,6 +527,12 @@ function edv_campaign_update(PDO $pdo, int $id, array $d): void
         $d['due_date'], $d['post_date'], $d['phase'], $d['channel'], $d['details'],
         edv_campaign_now_sql(), $id,
     ]);
+    // Edição: só muda quando o formulário a envia (array_key_exists), para não apagar por omissão.
+    if (array_key_exists('event_id', $d)) {
+        edv_campaign_ensure_event_column($pdo);
+        $eventId = $d['event_id'] !== null && (int) $d['event_id'] > 0 ? (int) $d['event_id'] : null;
+        $pdo->prepare('UPDATE campaign_tasks SET event_id=? WHERE id=?')->execute([$eventId, $id]);
+    }
 }
 
 function edv_campaign_set_status(PDO $pdo, int $id, string $status): void
@@ -335,8 +561,8 @@ function edv_campaign_get(PDO $pdo, int $id): ?array
     return is_array($row) ? $row : null;
 }
 
-/** Parse ?ym=YYYY-MM -> [year, month]; default to the event month (Jun 2026). */
-function edv_campaign_calendar_ym(string $raw): array
+/** Parse ?ym=YYYY-MM -> [year, month]; default to the month of $fallbackDate (active edition), else this month. */
+function edv_campaign_calendar_ym(string $raw, ?string $fallbackDate = null): array
 {
     if (preg_match('/^(\d{4})-(\d{2})$/', $raw, $m)) {
         $y = (int) $m[1];
@@ -345,14 +571,15 @@ function edv_campaign_calendar_ym(string $raw): array
             return [$y, $mo];
         }
     }
-    return [2026, 6];
+    $d = ($fallbackDate !== null && preg_match('/^(\d{4})-(\d{2})/', $fallbackDate, $m2)) ? [(int) $m2[1], (int) $m2[2]] : null;
+    return $d ?? [(int) date('Y'), (int) date('n')];
 }
 
 /**
  * Render a month calendar grid. $byDate is keyed 'Y-m-d' => list of
  * ['label' => string, 'cls' => string].
  */
-function edv_campaign_month_calendar(array $byDate, int $year, int $month): string
+function edv_campaign_month_calendar(array $byDate, int $year, int $month, string $extraQuery = ''): string
 {
     $months = [1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril', 5 => 'Maio', 6 => 'Junho',
         7 => 'Julho', 8 => 'Agosto', 9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'];
@@ -369,9 +596,9 @@ function edv_campaign_month_calendar(array $byDate, int $year, int $month): stri
     $esc = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
     $out = '<div class="cal"><div class="cal-head">'
-        . '<a class="cal-nav" href="?ym=' . sprintf('%04d-%02d', $prevY, $prevM) . '">‹</a>'
+        . '<a class="cal-nav" href="?' . $extraQuery . 'ym=' . sprintf('%04d-%02d', $prevY, $prevM) . '">‹</a>'
         . '<span>' . $esc($name) . '</span>'
-        . '<a class="cal-nav" href="?ym=' . sprintf('%04d-%02d', $nextY, $nextM) . '">›</a>'
+        . '<a class="cal-nav" href="?' . $extraQuery . 'ym=' . sprintf('%04d-%02d', $nextY, $nextM) . '">›</a>'
         . '</div><div class="cal-grid">';
     foreach (['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as $d) {
         $out .= '<div class="cal-dow">' . $d . '</div>';
@@ -600,10 +827,12 @@ function edv_campaign_handle_command(PDO $pdo, string $text): ?string
         if ($title === '') {
             return 'Formato: *nova <área>: <título>* (áreas: promoção, parcerias, logística, produção).';
         }
+        $active = edv_campaign_active_event($pdo);
         edv_campaign_create($pdo, [
             'area' => $area, 'title' => $title, 'owner' => null, 'status' => 'todo',
             'due_date' => null, 'post_date' => null, 'phase' => null, 'channel' => null,
             'details' => 'Criada via WhatsApp.',
+            'event_id' => $active !== null ? (int) $active['id'] : null,
         ]);
         return '➕ Criada em *' . edv_campaign_area_label($area) . '*: ' . $title;
     }

@@ -5,6 +5,7 @@
    ============================================================ */
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/event-display.php';
 
 cors();
 header('Cache-Control: no-store');
@@ -27,6 +28,8 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     json_err('Email inválido.');
 }
 
+edv_events_ensure_edition_columns(db());
+
 // Verify event exists, is active, and is free type
 $stmt = db()->prepare(
     'SELECT * FROM events WHERE id = ? AND is_active = 1 AND type = \'free\''
@@ -37,13 +40,8 @@ if (!$event) {
     json_err('Evento não encontrado ou não disponível para reserva gratuita.');
 }
 
-// Check capacity
-$cap_stmt = db()->prepare(
-    'SELECT COUNT(*) FROM tickets
-     WHERE event_id = ? AND payment_status IN (\'paid\', \'free\')'
-);
-$cap_stmt->execute([$event_id]);
-$sold = (int)$cap_stmt->fetchColumn();
+// Check capacity (bilhetes + equipa que vai sempre)
+$sold = edv_event_occupied(db(), $event);
 if ((int)$event['capacity'] > 0 && $sold >= (int)$event['capacity']) {
     json_err('Lamentamos, este evento está esgotado.');
 }

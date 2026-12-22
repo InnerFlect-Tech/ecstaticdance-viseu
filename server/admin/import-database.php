@@ -105,7 +105,7 @@ function imp_h(string $v): string
 </head>
 <body class="has-bottom-tabs">
 <?php
-$__adminNav = 'tickets';
+$__adminNav = 'settings';
 require __DIR__ . '/_topbar.php';
 ?>
 
