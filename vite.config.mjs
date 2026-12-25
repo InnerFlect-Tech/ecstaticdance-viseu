@@ -78,6 +78,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // The browsers Vite 6 targeted by default, so newer Vite does not drop older phones.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     rollupOptions: {
       input: {
         index:        resolve(__dirname, 'index.html'),
